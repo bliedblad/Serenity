@@ -9,8 +9,8 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='%236c63ff'/></svg>">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-  <script type="module" crossorigin src="/Stillness/assets/index-B59nI1Dm.js"></script>
-  <link rel="stylesheet" crossorigin href="/Stillness/assets/index-Bx3p7CHX.css">
+  <script type="module" crossorigin src="/Stillness/assets/index-Dm2pAJhK.js"></script>
+  <link rel="stylesheet" crossorigin href="/Stillness/assets/index-Drf6w2ZG.css">
 </head>
 <body>
 
@@ -19,33 +19,24 @@
   <div id="zoom-lbl"></div>
 </div>
 
-<div id="toolbar" class="float-panel" role="toolbar" aria-label="Drawing tools">
-  <button id="hamburger-btn" class="tb" title="Studio" aria-label="Open studio tray">☰</button>
-  <button class="tb active" data-tool="fill" title="Fill (F)" aria-label="Fill tool">Fill</button>
-  <button class="tb" data-tool="pen" title="Pen (B)" aria-label="Pen tool">Pen</button>
-  <button class="tb" data-tool="pencil" title="Pencil (P)" aria-label="Pencil tool">Pencil</button>
-  <button class="tb" data-tool="watercolor" title="Watercolor (W)" aria-label="Watercolor tool">Watercolor</button>
-  <button class="tb" data-tool="eraser" title="Eraser (E)" aria-label="Eraser tool">Eraser</button>
-  <span class="sep"></span>
-  <button class="tb" id="undo-btn" title="Undo" aria-label="Undo">Undo</button>
-  <button class="tb" id="redo-btn" title="Redo" aria-label="Redo">Redo</button>
-  <span class="sep"></span>
-  <button class="tb" id="zoom-out" title="Zoom Out" aria-label="Zoom out">−</button>
-  <button class="tb" id="zoom-fit" title="Fit" aria-label="Fit to screen">Fit</button>
-  <button class="tb" id="zoom-in" title="Zoom In" aria-label="Zoom in">+</button>
-  <span id="zoom-pct">100%</span>
-  <span class="sep"></span>
-  <button class="tb" id="music-btn" title="Hang drum" aria-label="Toggle hang drum music">Music</button>
-</div>
-
-<div id="stay-toggle" class="float-panel corner-toggle" role="group" aria-label="Drawing bounds">
-  <button class="sbtn active" id="stay-lines" aria-pressed="true">Stay in lines</button>
-  <button class="sbtn" id="free-draw" aria-pressed="false">Free draw</button>
-</div>
-
-<div id="stylus-toggle" class="float-panel corner-toggle">
-  <button class="sbtn" id="stylus-only" aria-pressed="false" title="Stylus only" aria-label="Stylus only">Stylus only</button>
-</div>
+<header id="toolbar" class="float-panel app-header" role="banner">
+  <button id="hamburger-btn" class="tb" title="Studio" aria-label="Open studio tray" aria-expanded="false" aria-controls="sidebar">☰</button>
+  <div class="header-cluster" role="toolbar" aria-label="Drawing tools">
+    <button class="tb active" data-tool="fill" title="Fill (F)" aria-label="Fill tool">Fill</button>
+    <button class="tb" data-tool="pen" title="Pen (B)" aria-label="Pen tool">Pen</button>
+    <button class="tb" data-tool="pencil" title="Pencil (P)" aria-label="Pencil tool">Pencil</button>
+    <button class="tb" data-tool="watercolor" title="Watercolor (W)" aria-label="Watercolor tool">Watercolor</button>
+    <button class="tb" data-tool="eraser" title="Eraser (E)" aria-label="Eraser tool">Eraser</button>
+    <span class="sep"></span>
+    <button class="tb" id="undo-btn" title="Undo" aria-label="Undo">Undo</button>
+    <button class="tb" id="redo-btn" title="Redo" aria-label="Redo">Redo</button>
+    <span class="sep"></span>
+    <button class="tb" id="zoom-out" title="Zoom Out" aria-label="Zoom out">−</button>
+    <button class="tb" id="zoom-fit" title="Fit" aria-label="Fit to screen">Fit</button>
+    <button class="tb" id="zoom-in" title="Zoom In" aria-label="Zoom in">+</button>
+    <span id="zoom-pct">100%</span>
+  </div>
+</header>
 
 <div id="mode-tray" class="float-panel">
   <div id="fill-cfg">
@@ -82,12 +73,28 @@
 
 <div id="sidebar-overlay"></div>
 <aside id="sidebar" class="float-panel studio-tray" role="complementary" aria-label="Studio">
+  <div class="st">Options</div>
+  <div class="opt-list" role="group" aria-label="Options">
+    <div class="opt-row">
+      <span class="opt-label" id="stay-lines-label">Stay in lines</span>
+      <button type="button" class="toggle active" id="stay-lines" role="switch" aria-checked="true" aria-pressed="true" aria-labelledby="stay-lines-label"></button>
+    </div>
+    <div class="opt-row">
+      <span class="opt-label" id="stylus-only-label">Stylus only</span>
+      <button type="button" class="toggle" id="stylus-only" role="switch" aria-checked="false" aria-pressed="false" aria-labelledby="stylus-only-label" title="Stylus only"></button>
+    </div>
+    <div class="opt-row">
+      <span class="opt-label" id="music-label">Music</span>
+      <button type="button" class="toggle" id="music-btn" role="switch" aria-checked="false" aria-pressed="false" aria-labelledby="music-label" title="Hang drum"></button>
+    </div>
+    <div class="sr opt-vol">
+      <label for="vol">Volume</label>
+      <input type="range" id="vol" min="0" max="100" value="42" aria-label="Music volume">
+      <span class="v" id="vol-v">42</span>
+    </div>
+  </div>
   <div class="st">Patterns</div>
   <div class="pgrid" id="pat-grid"></div>
-  <div class="st">Theme</div>
-  <div class="sgrid" id="theme-grid"></div>
-  <div class="st">Hang drum</div>
-  <div class="sr"><label>Vol</label><input type="range" id="vol" min="0" max="100" value="42"><span class="v" id="vol-v">42</span></div>
   <div class="st">Export</div>
   <button class="xbtn" id="x-png">Save as PNG</button>
   <button class="xbtn sec" id="x-svg">Save as SVG</button>
