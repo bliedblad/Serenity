@@ -25,10 +25,11 @@ Built for stillness. Open it when the day feels loud.
 ### 🖌️ Tools
 | Tool | Shortcut | Description |
 |------|----------|-------------|
-| **Fill** | `F` | Flood-fill with Solid, Pencil, Crayon, or Gradient |
-| **Pencil** | `P` | Fine dry colored-pencil strokes that build up with each pass |
+| **Fill** | `F` | Flood-fill with Solid, Sketch, Crayon, or Gradient |
+| **Sketch** | `S` | Fine dry colored-pencil strokes that build up with each pass |
 | **Crayon** | `C` | Coarser wax-crayon strokes with broken edges |
-| **Wash** | `W` | Soft watercolor wash, kept separate from Pencil |
+| **Pencil** | `P` | Soft pencil wash, kept separate from Sketch and Watercolor |
+| **Watercolor** | `W` | Soft watercolor wash with multiply blending |
 | **Brush** | `B` | Freehand drawing with adjustable size and opacity |
 | **Eraser** | `E` | Reset filled regions or remove brush strokes |
 | **Eyedropper** | `I` | Sample any color from the canvas |
@@ -181,7 +182,10 @@ Uses a **command pattern** — each fill/brush operation is recorded as a revers
 |-----|--------|
 | `F` | Fill tool |
 | `B` | Brush tool |
-| `P` | Pencil / crayon tool |
+| `S` | Sketch tool |
+| `P` | Pencil tool |
+| `C` | Crayon tool |
+| `W` | Watercolor tool |
 | `G` | Gradient tool |
 | `E` | Eraser tool |
 | `I` | Eyedropper |

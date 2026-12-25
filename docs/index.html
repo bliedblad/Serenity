@@ -9,8 +9,8 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='%236c63ff'/></svg>">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-  <script type="module" crossorigin src="/Stillness/assets/index-Gxqok1W_.js"></script>
-  <link rel="stylesheet" crossorigin href="/Stillness/assets/index-CaJgbf90.css">
+  <script type="module" crossorigin src="/Stillness/assets/index-M0Rrqnio.js"></script>
+  <link rel="stylesheet" crossorigin href="/Stillness/assets/index-B6XZhZFp.css">
 </head>
 <body>
 
@@ -22,9 +22,10 @@
 <div id="toolbar" class="float-panel" role="toolbar" aria-label="Drawing tools">
   <button id="hamburger-btn" class="tb" title="Studio" aria-label="Open studio tray">☰</button>
   <button class="tb active" data-tool="fill" title="Fill (F)" aria-label="Fill tool">Fill</button>
-  <button class="tb" data-tool="pencil" title="Pencil (P)" aria-label="Pencil tool">Pencil</button>
+  <button class="tb" data-tool="sketch" title="Sketch (S)" aria-label="Sketch tool">Sketch</button>
   <button class="tb" data-tool="crayon" title="Crayon (C)" aria-label="Crayon tool">Crayon</button>
-  <button class="tb" data-tool="watercolor" title="Watercolor (W)" aria-label="Watercolor tool">Wash</button>
+  <button class="tb" data-tool="pencil" title="Pencil (P)" aria-label="Pencil tool">Pencil</button>
+  <button class="tb" data-tool="watercolor" title="Watercolor (W)" aria-label="Watercolor tool">Watercolor</button>
   <button class="tb" data-tool="brush" title="Brush (B)" aria-label="Brush tool">Brush</button>
   <button class="tb" data-tool="eraser" title="Eraser (E)" aria-label="Eraser tool">Eraser</button>
   <button class="tb" data-tool="eyedropper" title="Pick Color (I)" aria-label="Pick color tool">Pick</button>
@@ -44,7 +45,7 @@
   <div id="fill-cfg">
     <div class="chip-row">
       <button class="sbtn active" data-fill="solid">Solid</button>
-      <button class="sbtn" data-fill="pencil">Pencil</button>
+      <button class="sbtn" data-fill="sketch">Sketch</button>
       <button class="sbtn" data-fill="crayon">Crayon</button>
       <button class="sbtn" data-fill="gradient">Gradient</button>
     </div>
@@ -54,8 +55,9 @@
       <button class="sbtn active" id="stay-lines" aria-pressed="true">Stay in lines</button>
       <button class="sbtn" id="free-draw" aria-pressed="false">Free-draw</button>
     </div>
-    <div class="sr" id="pencil-size-row"><label>Size</label><input type="range" id="p-size" min="2" max="36" value="12"><span class="v" id="ps-v">12</span></div>
+    <div class="sr" id="sketch-size-row"><label>Size</label><input type="range" id="s-size" min="2" max="36" value="12"><span class="v" id="ss-v">12</span></div>
     <div class="sr" id="crayon-size-row"><label>Size</label><input type="range" id="c-size" min="4" max="42" value="16"><span class="v" id="cs-v">16</span></div>
+    <div class="sr" id="pencil-size-row"><label>Size</label><input type="range" id="p-size" min="4" max="48" value="18"><span class="v" id="ps-v">18</span></div>
     <div class="sr" id="water-size-row"><label>Size</label><input type="range" id="w-size" min="4" max="48" value="18"><span class="v" id="ws-v">18</span></div>
   </div>
   <div id="pencil-cfg" hidden></div>

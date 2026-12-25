@@ -40,9 +40,58 @@ export function regionKey(item) {
 }
 
 function path2DFromItem(item) {
-  if (!item || !item.pathData) return null;
-  try { return new Path2D(item.pathData); }
+  if (!item) return null;
+  var data = item.pathData;
+  if (!data && typeof item.toPath === 'function') {
+    try {
+      var converted = item.toPath(false);
+      data = converted && converted.pathData;
+      if (converted) converted.remove();
+    } catch (e) { data = null; }
+  }
+  if (!data) return null;
+  try { return new Path2D(data); }
   catch (e) { return null; }
+}
+
+function clipRule(item) {
+  return item && item.fillRule === 'evenodd' ? 'evenodd' : 'nonzero';
+}
+
+function maskCanvasToRegion(src, bounds, item) {
+  var masked = makeCanvas(src.width, src.height);
+  var ctx = masked.getContext('2d', { willReadFrequently: true });
+  var p2d = path2DFromItem(item);
+  if (p2d) {
+    ctx.save();
+    ctx.translate(-bounds.x, -bounds.y);
+    ctx.clip(p2d, clipRule(item));
+    ctx.drawImage(src, bounds.x, bounds.y);
+    ctx.restore();
+  } else {
+    ctx.drawImage(src, 0, 0);
+  }
+  // Path2D clip can miss degenerate or unmatched paths. Punch out every pixel
+  // whose project point is outside the Paper.js region so Stay in lines never
+  // leaves a wash/bleed disk filling or spilling across the shape.
+  var img = ctx.getImageData(0, 0, masked.width, masked.height);
+  var data = img.data;
+  var punched = false;
+  for (var y = 0; y < masked.height; y++) {
+    for (var x = 0; x < masked.width; x++) {
+      var i = (y * masked.width + x) * 4;
+      if (data[i + 3] < 1) continue;
+      if (!item.contains(new paper.Point(bounds.x + x + 0.5, bounds.y + y + 0.5))) {
+        data[i] = 0;
+        data[i + 1] = 0;
+        data[i + 2] = 0;
+        data[i + 3] = 0;
+        punched = true;
+      }
+    }
+  }
+  if (punched) ctx.putImageData(img, 0, 0);
+  return masked;
 }
 
 function makeCanvas(w, h) {
@@ -181,14 +230,7 @@ function paintFillTexture(item, color, media) {
   }
   ctx.putImageData(img, 0, 0);
 
-  var clipped = makeCanvas(canvas.width, canvas.height);
-  var cctx = clipped.getContext('2d');
-  var p2d = path2DFromItem(item);
-  cctx.save();
-  cctx.translate(-bounds.x, -bounds.y);
-  if (p2d) cctx.clip(p2d);
-  cctx.drawImage(canvas, bounds.x, bounds.y);
-  cctx.restore();
+  var clipped = maskCanvasToRegion(canvas, bounds, item);
 
   layers.patLayer.activate();
   var raster = rasterFromCanvas(clipped, bounds, media);
@@ -275,16 +317,8 @@ export function extendPencilStroke(stroke, point) {
 }
 
 function clipStrokeCanvas(stroke) {
-  var p2d = path2DFromItem(stroke.clipItem);
-  if (!p2d) return;
-  var src = stroke.canvas;
-  var clipped = makeCanvas(src.width, src.height);
-  var ctx = clipped.getContext('2d', { willReadFrequently: true });
-  ctx.save();
-  ctx.translate(-stroke.bounds.x, -stroke.bounds.y);
-  ctx.clip(p2d);
-  ctx.drawImage(src, stroke.bounds.x, stroke.bounds.y);
-  ctx.restore();
+  if (!stroke.clipItem) return;
+  var clipped = maskCanvasToRegion(stroke.canvas, stroke.bounds, stroke.clipItem);
   stroke.canvas = clipped;
   stroke.ctx = clipped.getContext('2d', { willReadFrequently: true });
 }

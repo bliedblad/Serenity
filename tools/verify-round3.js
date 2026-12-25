@@ -38,11 +38,13 @@ const ui = await page.evaluate(() => ({
   themeInBar: !!document.querySelector('#color-dock #palette-tabs .sbtn'),
   crayonTool: !!document.querySelector('[data-tool="crayon"]'),
   washTool: !!document.querySelector('[data-tool="watercolor"]'),
+  sketchTool: !!document.querySelector('[data-tool="sketch"]'),
+  pencilTool: !!document.querySelector('[data-tool="pencil"]'),
   swatches: document.querySelectorAll('#col-grid .swatch').length
 }));
 
 if (ui.gradientBtn) throw new Error('Standalone Gradient button still present');
-if (ui.fillStyles.join() !== 'solid,pencil,crayon,gradient') throw new Error('Fill styles: ' + ui.fillStyles);
+if (ui.fillStyles.join() !== 'solid,sketch,crayon,gradient') throw new Error('Fill styles: ' + ui.fillStyles);
 if (ui.stylus !== 'Stylus only' || ui.pencilOnlyText) throw new Error('Stylus only label missing');
 if (!ui.wheel || !ui.bar || ui.swatches < 20 || ui.themeInBar) throw new Error('Color bar mismatch: ' + JSON.stringify(ui));
 
@@ -62,7 +64,7 @@ const afterTheme = await page.$eval('#col-grid .swatch', (el) => el.dataset.c);
 if (beforeTheme === afterTheme) throw new Error('Theme did not update bottom bar swatches');
 await page.click('#hamburger-btn');
 
-await page.click('[data-tool="pencil"]');
+await page.click('[data-tool="sketch"]');
 await page.click('#col-grid .swatch:nth-child(1)');
 const canvas = await page.$eval('#canvas', (el) => {
   const r = el.getBoundingClientRect();
