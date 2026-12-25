@@ -92,8 +92,6 @@ page.on('console', function (msg) {
 });
 
 await page.goto(URL, { waitUntil: 'networkidle0', timeout: 30000 });
-await page.evaluate(function () { localStorage.setItem('stillness-onboarded', '1'); });
-await page.reload({ waitUntil: 'networkidle0' });
 await sleep(600);
 
 const ui = await page.evaluate(function () {

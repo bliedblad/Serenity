@@ -2,7 +2,6 @@ import paper from 'paper';
 import './styles/main.css';
 import './styles/toolbar.css';
 import './styles/sidebar.css';
-import './styles/onboarding.css';
 import './styles/mobile.css';
 import { S, PALETTE } from './state.js';
 import { setupCanvas, resizeCanvas, zoomToFit, setupZoomPan, restoreLayers } from './canvas.js';
@@ -12,7 +11,6 @@ import { updUndoUI, doUndo, doRedo } from './undo.js';
 import { setupUI, loadPattern } from './ui.js';
 import { setupTools } from './tools.js';
 import { setupExport, shareAsImage, shareAsUrl } from './export.js';
-import { setupOnboarding } from './onboarding.js';
 import LZString from 'lz-string';
 
 // Paper.js setup
@@ -71,4 +69,3 @@ updUndoUI();
 })();
 
 setHandpanVolume(S.vol);
-setupOnboarding();
