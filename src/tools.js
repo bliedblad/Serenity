@@ -3,7 +3,7 @@ import { S } from './state.js';
 import { layers, updZoomUI, zoomToFit, clientToProject, applyPinch } from './canvas.js';
 import { pushUndo, doUndo, doRedo, BrushCmd, RegionPaintCmd, RemoveItemCmd } from './undo.js';
 import { toast, updateColorUI, setTool } from './ui.js';
-import { rememberColor } from './color-picker.js';
+import { rememberColor, isSamplingColor, finishColorSample, sampleCanvasColor, applySampledHex } from './color-picker.js';
 import { paperColorToHex } from './color-utils.js';
 import {
   findRegionOverlays, createPencilFill, createCrayonFill,
@@ -181,6 +181,13 @@ export function setupTools(cvs) {
       return;
     }
 
+    if (isSamplingColor()) {
+      drawingId = ev.pointerId;
+      sampleAtClient(cvs, ev.clientX, ev.clientY);
+      ev.preventDefault();
+      return;
+    }
+
     if (ev.pointerType === 'touch' && S.stylusOnly) {
       cancelTentative();
       fingerPan = { x: ev.clientX, y: ev.clientY, id: ev.pointerId };
@@ -215,6 +222,11 @@ export function setupTools(cvs) {
       return;
     }
     if (drawingId !== ev.pointerId) return;
+    if (isSamplingColor()) {
+      sampleAtClient(cvs, ev.clientX, ev.clientY);
+      ev.preventDefault();
+      return;
+    }
     handleDrag(clientToProject(cvs, ev.clientX, ev.clientY));
     ev.preventDefault();
   }
@@ -224,9 +236,20 @@ export function setupTools(cvs) {
     if (pinch && touchPointers().length < 2) pinch = null;
     if (fingerPan && fingerPan.id === ev.pointerId) fingerPan = null;
     if (drawingId === ev.pointerId) {
-      handleUp(clientToProject(cvs, ev.clientX, ev.clientY));
+      if (isSamplingColor()) {
+        sampleAtClient(cvs, ev.clientX, ev.clientY);
+        var returnTool = finishColorSample();
+        if (returnTool) setTool(returnTool);
+      } else {
+        handleUp(clientToProject(cvs, ev.clientX, ev.clientY));
+      }
       drawingId = null;
     }
+  }
+
+  function sampleAtClient(canvas, clientX, clientY) {
+    var hex = sampleCanvasColor(canvas, clientX, clientY);
+    if (hex) applySampledHex(hex);
   }
 
   function handleDown(pt) {
@@ -295,18 +318,6 @@ export function setupTools(cvs) {
       }
       var eItem = hitFillable(pt);
       if (eItem) paintRegion(eItem, new paper.Color('white'), null);
-    } else if (S.tool === 'eyedropper') {
-      var hit = paper.project.hitTest(pt, { fill: true, stroke: true, tolerance: 2 });
-      if (hit && hit.item) {
-        var c = hit.item.fillColor || hit.item.strokeColor;
-        if (c && c.toCSS && c.type !== 'gradient') {
-          S.color = c.clone();
-          if (S.gcSel === 1) S.gc1 = S.color.clone(); else S.gc2 = S.color.clone();
-          updateColorUI();
-          rememberColor(paperColorToHex(S.color));
-          toast('Color picked');
-        }
-      }
     }
   }
 
@@ -381,7 +392,6 @@ export function setupTools(cvs) {
     if (e.key === 'w' || e.key === 'W') setTool('watercolor');
     if (e.key === 'g' || e.key === 'G') { setTool('fill'); S.fillStyle = 'gradient'; setTool('fill'); }
     if (e.key === 'e' || e.key === 'E') setTool('eraser');
-    if (e.key === 'i' || e.key === 'I') setTool('eyedropper');
     if (e.key === '0') zoomToFit();
     if (e.key === '=' || e.key === '+') { paper.view.zoom = Math.min(12, paper.view.zoom * 1.2); updZoomUI(); }
     if (e.key === '-') { paper.view.zoom = Math.max(0.2, paper.view.zoom / 1.2); updZoomUI(); }

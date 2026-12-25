@@ -1,100 +1,25 @@
 import paper from 'paper';
 import { S, PALETTE, PALETTE_NAMES, THEMES, THEME_SHORT, setPalette, colorNameForHex } from './state.js';
-import { hsvToHex, hexToHsv, normalizeHex, paperColorToHex } from './color-utils.js';
+import { normalizeHex, paperColorToHex, rgbToHex } from './color-utils.js';
 import { swatchBackground } from './pigment-swatch.js';
 
-var hsv = { h: 10, s: 60, v: 78 };
-var dragging = false;
+var CUSTOM_DEFAULT = '#7a3b8f';
 var onChange = null;
+var sampling = false;
+var sampleReturnTool = 'fill';
 
-function currentHex() {
-  return hsvToHex(hsv.h, hsv.s, hsv.v);
+function activeHex() {
+  if (S.tool === 'fill' && S.fillStyle === 'gradient') {
+    return paperColorToHex(S.gcSel === 1 ? S.gc1 : S.gc2);
+  }
+  return paperColorToHex(S.color);
 }
 
-function setHsvFromHex(hex, emit) {
-  var n = normalizeHex(hex);
-  if (!n) return;
-  hsv = hexToHsv(n);
-  syncPickerUI(false);
-  if (emit) emitColor(n, false);
-}
-
-function emitColor(hex, used) {
-  if (onChange) onChange(hex, used);
+function emitColor(hex) {
+  if (onChange) onChange(hex, true);
 }
 
 export function rememberColor() {}
-
-function drawWheel() {
-  var canvas = document.getElementById('color-wheel');
-  if (!canvas) return;
-  var ctx = canvas.getContext('2d');
-  var w = canvas.width, h = canvas.height;
-  var cx = w / 2, cy = h / 2, radius = Math.min(cx, cy) - 3;
-  var img = ctx.createImageData(w, h);
-  var data = img.data;
-  for (var y = 0; y < h; y++) {
-    for (var x = 0; x < w; x++) {
-      var dx = x - cx, dy = y - cy;
-      var dist = Math.sqrt(dx * dx + dy * dy);
-      var i = (y * w + x) * 4;
-      if (dist <= radius) {
-        var hue = (Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360;
-        var sat = (dist / radius) * 100;
-        var hex = hsvToHex(hue, sat, hsv.v);
-        var rgb = [
-          parseInt(hex.slice(1, 3), 16),
-          parseInt(hex.slice(3, 5), 16),
-          parseInt(hex.slice(5, 7), 16)
-        ];
-        data[i] = rgb[0]; data[i + 1] = rgb[1]; data[i + 2] = rgb[2]; data[i + 3] = 255;
-      } else {
-        data[i + 3] = 0;
-      }
-    }
-  }
-  ctx.putImageData(img, 0, 0);
-  var ang = hsv.h * Math.PI / 180;
-  var rr = (hsv.s / 100) * radius;
-  var px = cx + Math.cos(ang) * rr;
-  var py = cy + Math.sin(ang) * rr;
-  ctx.beginPath();
-  ctx.arc(px, py, 7, 0, Math.PI * 2);
-  ctx.strokeStyle = '#fff';
-  ctx.lineWidth = 2;
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.arc(px, py, 5, 0, Math.PI * 2);
-  ctx.strokeStyle = '#1a1a2e';
-  ctx.lineWidth = 1;
-  ctx.stroke();
-}
-
-function drawValueSlider() {
-  var canvas = document.getElementById('color-value-track');
-  if (!canvas) return;
-  var ctx = canvas.getContext('2d');
-  var g = ctx.createLinearGradient(0, 0, canvas.width, 0);
-  g.addColorStop(0, hsvToHex(hsv.h, hsv.s, 0));
-  g.addColorStop(1, hsvToHex(hsv.h, hsv.s, 100));
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-}
-
-function pickWheel(ev) {
-  var canvas = document.getElementById('color-wheel');
-  var rect = canvas.getBoundingClientRect();
-  var x = (ev.clientX - rect.left) * (canvas.width / rect.width);
-  var y = (ev.clientY - rect.top) * (canvas.height / rect.height);
-  var cx = canvas.width / 2, cy = canvas.height / 2;
-  var radius = Math.min(cx, cy) - 3;
-  var dx = x - cx, dy = y - cy;
-  var dist = Math.sqrt(dx * dx + dy * dy);
-  hsv.h = (Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360;
-  hsv.s = Math.max(0, Math.min(100, (dist / radius) * 100));
-  syncPickerUI(false);
-  emitColor(currentHex(), false);
-}
 
 function shortcut(i) {
   if (i < 9) return ' (' + (i + 1) + ')';
@@ -119,19 +44,15 @@ export function buildPaletteGrid() {
     d.title = name + shortcut(i);
     d.setAttribute('aria-label', name);
     d.setAttribute('role', 'option');
-    d.onclick = function () { setHsvFromHex(hex, true); };
+    d.onclick = function () { emitColor(hex); };
     cgrid.appendChild(d);
   });
 }
 
 function closePops(except) {
-  ['wheel-pop', 'themes-pop'].forEach(function (id) {
-    var el = document.getElementById(id);
-    if (el && id !== except) el.hidden = true;
-  });
-  var wheel = document.getElementById('wheel-toggle');
+  var pop = document.getElementById('themes-pop');
+  if (pop && except !== 'themes-pop') pop.hidden = true;
   var themes = document.getElementById('themes-toggle');
-  if (wheel) wheel.classList.toggle('on', except === 'wheel-pop');
   if (themes) themes.classList.toggle('on', except === 'themes-pop');
 }
 
@@ -166,18 +87,12 @@ function buildThemePop() {
 }
 
 export function syncPickerUI(fromState) {
-  if (fromState && S.color) {
-    hsv = hexToHsv(paperColorToHex(S.color));
-  }
-  var hex = currentHex();
+  var hex = fromState ? activeHex() : (normalizeHex(activeHex()) || activeHex());
   var name = colorNameForHex(hex);
   var swatch = document.getElementById('color-swatch');
-  var hexInput = document.getElementById('color-hex');
-  var value = document.getElementById('color-value');
   var nameEl = document.getElementById('color-name');
+  var custom = name === 'Custom';
   if (swatch) swatch.style.background = hex;
-  if (hexInput && document.activeElement !== hexInput) hexInput.value = hex;
-  if (value) value.value = Math.round(hsv.v);
   if (nameEl) {
     if (S.tool === 'fill' && S.fillStyle === 'gradient') {
       nameEl.textContent = (S.gcSel === 1 ? 'Start · ' : 'End · ') + name;
@@ -185,18 +100,19 @@ export function syncPickerUI(fromState) {
       nameEl.textContent = name;
     }
   }
-  drawWheel();
-  drawValueSlider();
   document.querySelectorAll('#col-grid .cs').forEach(function (el) {
     var on = (el.dataset.c || '').toLowerCase() === hex;
     el.classList.toggle('active', on);
     el.classList.toggle('on', on);
   });
-  var custom = document.getElementById('wheel-toggle');
-  if (custom) {
-    var isCustom = name === 'Custom';
-    custom.classList.toggle('on', isCustom || !document.getElementById('wheel-pop').hidden);
-    custom.style.background = isCustom ? swatchBackground(hex, 'Custom') : '';
+  var toggle = document.getElementById('wheel-toggle');
+  var input = document.getElementById('color-native');
+  if (toggle) {
+    toggle.classList.toggle('on', custom);
+    toggle.style.background = custom ? swatchBackground(hex, 'Custom') : '';
+  }
+  if (input && document.activeElement !== input) {
+    input.value = custom ? hex : CUSTOM_DEFAULT;
   }
   var hint = document.getElementById('picker-target');
   if (hint) {
@@ -205,55 +121,79 @@ export function syncPickerUI(fromState) {
   }
 }
 
+function applyNativeColor(value) {
+  var hex = normalizeHex(value);
+  if (hex) emitColor(hex);
+}
+
+export function isSamplingColor() {
+  return sampling;
+}
+
+export function applySampledHex(hex) {
+  var n = normalizeHex(hex);
+  if (n) emitColor(n);
+}
+
+export function beginEyedropperSample() {
+  sampling = true;
+  sampleReturnTool = S.tool || 'fill';
+  closePops();
+  var input = document.getElementById('color-native');
+  if (input && typeof input.blur === 'function') input.blur();
+  var cvs = document.getElementById('canvas');
+  if (cvs) cvs.style.cursor = 'crosshair';
+}
+
+export function finishColorSample() {
+  sampling = false;
+  return sampleReturnTool || 'fill';
+}
+
+export function sampleCanvasColor(canvas, clientX, clientY) {
+  if (!canvas) return null;
+  var rect = canvas.getBoundingClientRect();
+  if (!rect.width || !rect.height) return null;
+  var cx = Math.round((clientX - rect.left) * (canvas.width / rect.width));
+  var cy = Math.round((clientY - rect.top) * (canvas.height / rect.height));
+  var ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+  var r = 0, g = 0, b = 0, n = 0;
+  for (var dy = -1; dy <= 1; dy++) {
+    for (var dx = -1; dx <= 1; dx++) {
+      var x = cx + dx, y = cy + dy;
+      if (x < 0 || y < 0 || x >= canvas.width || y >= canvas.height) continue;
+      var p = ctx.getImageData(x, y, 1, 1).data;
+      if (p[3] < 8) continue;
+      r += p[0]; g += p[1]; b += p[2]; n++;
+    }
+  }
+  if (!n) return null;
+  return rgbToHex(r / n, g / n, b / n);
+}
+
+function startEyedropperFromPicker() {
+  // Native <input type="color"> already includes an eyedropper on desktop
+  // Chromium and iPad Safari. Canvas sampling is the fallback when the
+  // page cannot rely on that screen sampler, matching Stillness strokes.
+  beginEyedropperSample();
+}
+
 export function setupColorPicker(changeHandler) {
   onChange = changeHandler;
   buildPaletteGrid();
   buildThemePop();
 
-  var wheel = document.getElementById('color-wheel');
-  function start(ev) {
-    dragging = true;
-    pickWheel(ev.touches ? ev.touches[0] : ev);
-    ev.preventDefault();
-  }
-  function move(ev) {
-    if (!dragging) return;
-    pickWheel(ev.touches ? ev.touches[0] : ev);
-    ev.preventDefault();
-  }
-  function end() {
-    dragging = false;
-  }
-  wheel.addEventListener('mousedown', start);
-  window.addEventListener('mousemove', move);
-  window.addEventListener('mouseup', end);
-  wheel.addEventListener('touchstart', start, { passive: false });
-  window.addEventListener('touchmove', move, { passive: false });
-  window.addEventListener('touchend', end);
-
-  document.getElementById('color-value').addEventListener('input', function () {
-    hsv.v = +this.value;
-    syncPickerUI(false);
-    emitColor(currentHex(), false);
-  });
-
-  document.getElementById('color-hex').addEventListener('change', function () {
-    var hex = normalizeHex(this.value);
-    if (hex) setHsvFromHex(hex, true);
-    else this.value = currentHex();
-  });
-
+  var input = document.getElementById('color-native');
   var toggle = document.getElementById('wheel-toggle');
-  var pop = document.getElementById('wheel-pop');
-  if (toggle && pop) {
-    toggle.addEventListener('click', function (ev) {
-      ev.stopPropagation();
-      var open = pop.hidden;
-      closePops(open ? 'wheel-pop' : null);
-      pop.hidden = !open;
-      toggle.classList.toggle('on', open);
-    });
+  if (input) {
+    input.addEventListener('input', function () { applyNativeColor(this.value); });
+    input.addEventListener('change', function () { applyNativeColor(this.value); });
   }
+  if (toggle) {
+    toggle.addEventListener('click', function () { closePops(); });
+  }
+  document.addEventListener('stillness-sample-color', startEyedropperFromPicker);
 
   var themesToggle = document.getElementById('themes-toggle');
   var themesPop = document.getElementById('themes-pop');
@@ -272,10 +212,9 @@ export function setupColorPicker(changeHandler) {
     if (dock && !dock.contains(ev.target)) closePops();
   });
 
-  if (S.color) setHsvFromHex(paperColorToHex(S.color), false);
-  else syncPickerUI(false);
+  syncPickerUI(true);
 }
 
 export function applyExternalColor(color) {
-  setHsvFromHex(paperColorToHex(color), false);
+  syncPickerUI(true);
 }
