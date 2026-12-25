@@ -2,49 +2,112 @@ export const SZ = 800;
 export const SK = '#2a2a3a';
 export const SW = 1.5;
 
+function named(list) {
+  return list.map(function (pair) { return { name: pair[0], hex: pair[1] }; });
+}
+
+/** Default palette matches watercolor-playground exactly: 15 named pigments. */
 export const THEMES = {
-  Default: [
-    '#e07a5f','#3d405b','#81b29a','#f2cc8f','#264653',
-    '#2a9d8f','#e9c46a','#f4a261','#e76f51','#606c38',
-    '#283618','#dda15e','#bc6c25','#6d6875','#b5838d',
-    '#e5989b','#ffb4a2','#6930c3','#5390d9','#48bfe3',
-    '#72efdd','#c77dff','#f72585','#4cc9f0','#7209b7'
-  ],
-  'Spring Bloom': [
-    '#f4a7bb','#fbc4d4','#ffe0ec','#ffd6e0','#f9e4c8',
-    '#fff1c1','#e8f5b0','#c8e6a2','#8ecf6d','#5bb450',
-    '#a0d8b3','#6ec5a8','#b5ead7','#81d4c2','#a3d9e8',
-    '#7ec8e3','#b6ccfe','#c3b1e1','#d5a6e6','#e6c2f7',
-    '#f2d0e0','#ffb6b9','#f7c6a3','#eadbc8','#c9e4de'
-  ],
-  'Autumn Warmth': [
-    '#8b2500','#a63c06','#c45d1a','#d4753e','#e8915a',
-    '#c97b3a','#d4a24e','#e5b75f','#daa520','#b8860b',
-    '#8b6914','#6b4423','#5c3317','#7a4e2d','#a0522d',
-    '#8b4513','#704214','#5e3a1a','#556b2f','#6b7339',
-    '#8a7f4b','#9b8e5e','#c9b37f','#705044','#3e2723'
-  ],
-  'Winter Frost': [
-    '#e8f0fe','#d4e4f7','#b0cde8','#89b4d6','#6699cc',
-    '#4a7fb5','#3a6591','#2b4c6f','#1b3a5c','#0f2744',
-    '#708090','#8f9baa','#b0bec5','#cfd8dc','#e0e5ec',
-    '#a8b8c8','#c5cad3','#7e9aac','#5c8a9e','#467f8b',
-    '#3d8b8a','#6eb5b0','#96cbc7','#bfdce0','#d5c6e0'
-  ]
+  Watercolor: named([
+    ['Hansa Yellow', '#f6d409'],
+    ['New Gamboge', '#f0a202'],
+    ['Pyrrol Scarlet', '#e0301e'],
+    ['Quinacridone Rose', '#d0306a'],
+    ['Dioxazine Violet', '#4b2c7a'],
+    ['French Ultramarine', '#2338a8'],
+    ['Phthalo Blue', '#0e5a9c'],
+    ['Phthalo Green', '#0b6e5a'],
+    ['Sap Green', '#4f7d2a'],
+    ['Yellow Ochre', '#c8902e'],
+    ['Burnt Sienna', '#a0522d'],
+    ['Burnt Umber', '#5c3a21'],
+    ["Payne's Grey", '#3b4552'],
+    ['Lamp Black', '#1b1b1f'],
+    ['White Gouache', '#f7f5ef']
+  ]),
+  Spring: named([
+    ['Cherry Blossom', '#f4a7bb'],
+    ['Petal Pink', '#fbc4d4'],
+    ['Peach Bloom', '#f7c6a3'],
+    ['Buttercup', '#fff1c1'],
+    ['Meadow Gold', '#e8f5b0'],
+    ['Fresh Leaf', '#8ecf6d'],
+    ['Moss Green', '#5bb450'],
+    ['Fern', '#6ec5a8'],
+    ['Mint', '#b5ead7'],
+    ['Sky Blue', '#7ec8e3'],
+    ['Periwinkle', '#b6ccfe'],
+    ['Lilac', '#c3b1e1'],
+    ['Lavender', '#d5a6e6'],
+    ['Willow', '#c9e4de'],
+    ['Cloud White', '#fff8f2']
+  ]),
+  Autumn: named([
+    ['Harvest Gold', '#e5b75f'],
+    ['Amber', '#d4a24e'],
+    ['Pumpkin', '#e8915a'],
+    ['Maple Red', '#c45d1a'],
+    ['Cranberry', '#a63c06'],
+    ['Russet', '#8b2500'],
+    ['Copper', '#c97b3a'],
+    ['Burnt Orange', '#d4753e'],
+    ['Chestnut', '#a0522d'],
+    ['Olive', '#6b7339'],
+    ['Forest Floor', '#556b2f'],
+    ['Bark', '#7a4e2d'],
+    ['Walnut', '#5c3317'],
+    ['Ink Brown', '#3e2723'],
+    ['Parchment', '#c9b37f']
+  ]),
+  Winter: named([
+    ['Snow', '#e8f0fe'],
+    ['Ice Blue', '#d4e4f7'],
+    ['Frost', '#b0cde8'],
+    ['Glacier', '#89b4d6'],
+    ['Winter Sky', '#6699cc'],
+    ['Pine', '#3a6591'],
+    ['Holly', '#3d8b8a'],
+    ['Evergreen', '#467f8b'],
+    ['Slate', '#708090'],
+    ['Pewter', '#8f9baa'],
+    ['Midnight', '#1b3a5c'],
+    ['Berry', '#5c8a9e'],
+    ['Plum Frost', '#d5c6e0'],
+    ['Silver', '#cfd8dc'],
+    ['Moonlight', '#e0e5ec']
+  ])
 };
 
 export const THEME_SHORT = {
-  Default: 'Default',
-  'Spring Bloom': 'Spring',
-  'Autumn Warmth': 'Autumn',
-  'Winter Frost': 'Winter'
+  Watercolor: 'Watercolor',
+  Spring: 'Spring',
+  Autumn: 'Autumn',
+  Winter: 'Winter'
 };
 
-export let PALETTE = [...THEMES.Default];
+export let PALETTE = THEMES.Watercolor.map(function (e) { return e.hex; });
+export let PALETTE_NAMES = THEMES.Watercolor.map(function (e) { return e.name; });
 
-export function setPalette(colors) {
+export function setPalette(entries) {
   PALETTE.length = 0;
-  colors.forEach(function (c) { PALETTE.push(c); });
+  PALETTE_NAMES.length = 0;
+  entries.forEach(function (entry) {
+    if (typeof entry === 'string') {
+      PALETTE.push(entry);
+      PALETTE_NAMES.push(entry);
+    } else {
+      PALETTE.push(entry.hex);
+      PALETTE_NAMES.push(entry.name);
+    }
+  });
+}
+
+export function colorNameForHex(hex) {
+  var n = String(hex || '').toLowerCase();
+  for (var i = 0; i < PALETTE.length; i++) {
+    if (String(PALETTE[i]).toLowerCase() === n) return PALETTE_NAMES[i];
+  }
+  return 'Custom';
 }
 
 export const PAT_NAMES = [
@@ -57,7 +120,7 @@ export const SND_NAMES = ['Chimes','Wind','Birds','Ocean','Rain','Crystal','Harp
 export const S = {
   tool: 'fill',
   color: null,
-  theme: 'Default',
+  theme: 'Watercolor',
   gc1: null, gc2: null,
   gradType: 'linear',
   gradAngle: 90,

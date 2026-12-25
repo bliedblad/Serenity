@@ -1,5 +1,5 @@
 import paper from 'paper';
-import { S, PALETTE, THEMES, setPalette, PAT_NAMES } from './state.js';
+import { S, THEMES, PAT_NAMES } from './state.js';
 import { layers, zoomToFit, rebuildOutlines } from './canvas.js';
 import { undo, redo, updUndoUI } from './undo.js';
 import { generators } from './patterns/index.js';
@@ -7,7 +7,7 @@ import { toggleHandpan, setHandpanVolume, unlockHandpan } from './handpan.js';
 import { getGalleryItems, loadFromGallery, deleteFromGallery } from './export.js';
 import { paperColorToHex } from './color-utils.js';
 import {
-  setupColorPicker, syncPickerUI, buildPaletteGrid, applyExternalColor, rememberColor
+  setupColorPicker, syncPickerUI, applyExternalColor, rememberColor, applyTheme
 } from './color-picker.js';
 
 var toastTimer = null;
@@ -120,16 +120,12 @@ export function setupUI() {
   Object.keys(THEMES).forEach(function (name) {
     var b = document.createElement('button');
     b.className = 'sbtn' + (name === S.theme ? ' active' : '');
+    b.dataset.theme = name;
     b.textContent = name;
     b.onclick = function () {
-      S.theme = name;
-      setPalette(THEMES[name]);
-      S.color = new paper.Color(PALETTE[0]);
-      S.gc1 = S.color.clone();
-      S.gc2 = new paper.Color(PALETTE[1] || PALETTE[0]);
-      buildPaletteGrid();
+      applyTheme(name);
       updateColorUI();
-      tgrid.querySelectorAll('.sbtn').forEach(function (x) { x.classList.toggle('active', x.textContent === name); });
+      tgrid.querySelectorAll('.sbtn').forEach(function (x) { x.classList.toggle('active', x.dataset.theme === name); });
       toast('Theme: ' + name);
     };
     tgrid.appendChild(b);

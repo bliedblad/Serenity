@@ -7,5 +7,6 @@
   }
   #color-dock.palette-bar{max-width:calc(100vw - 16px)}
   .swatch,.cs{width:28px;height:28px}
+  #themes-toggle{height:28px}
   .studio-tray{left:8px;right:8px;width:auto;bottom:calc(86px + env(safe-area-inset-bottom))}
 }
