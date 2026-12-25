@@ -115,9 +115,34 @@ function makeCanvas(w, h) {
   return c;
 }
 
+// Stroke canvases deposit pigment at bounds.x + pixel. Paper.js positions a
+// Raster by its center, so a fractional region rect plus a ceil()'d canvas
+// shifts the displayed mark by up to half a pixel. That offset depends on
+// which Mandala cell is being painted. Snap Stay-in-lines stroke bounds to
+// the integer pixel grid so the raster stays locked to the deposited mark.
+function snapStrokeBounds(rect) {
+  var x0 = Math.floor(rect.x);
+  var y0 = Math.floor(rect.y);
+  var x1 = Math.ceil(rect.x + rect.width);
+  var y1 = Math.ceil(rect.y + rect.height);
+  return new paper.Rectangle(x0, y0, Math.max(1, x1 - x0), Math.max(1, y1 - y0));
+}
+
 function rasterFromCanvas(canvas, bounds, media, multiply) {
   var raster = new paper.Raster(canvas);
   raster.position = bounds.center;
+  raster.blendMode = multiply ? 'multiply' : 'normal';
+  return raster;
+}
+
+function placeCanvasRaster(canvas, bounds, multiply) {
+  var raster = new paper.Raster(canvas);
+  // Canvas pixel (0,0) maps to bounds origin. Size comes from the canvas, which
+  // matches the snapped stroke bounds exactly.
+  raster.position = new paper.Point(
+    bounds.x + canvas.width / 2,
+    bounds.y + canvas.height / 2
+  );
   raster.blendMode = multiply ? 'multiply' : 'normal';
   return raster;
 }
@@ -368,7 +393,7 @@ function strokeStrength(media, start) {
 export function startMediaStroke(item, point, color, size, stayInLines, media, opacity) {
   var pad = media === 'watercolor' ? size * 1.4 + 8 : size + 4;
   var bounds = stayInLines && item
-    ? item.bounds.expand(pad)
+    ? snapStrokeBounds(item.bounds.expand(pad))
     : new paper.Rectangle(0, 0, SZ, SZ);
   var canvas = makeCanvas(bounds.width, bounds.height);
   var ctx = canvas.getContext('2d', { willReadFrequently: true });
@@ -400,8 +425,8 @@ export function startPencilStroke(item, point, color, size, stayInLines) {
 
 function placeStrokeRaster(stroke) {
   if (stroke.raster) stroke.raster.remove();
-  var raster = rasterFromCanvas(
-    stroke.canvas, stroke.bounds, stroke.media,
+  var raster = placeCanvasRaster(
+    stroke.canvas, stroke.bounds,
     stroke.media === 'watercolor' || stroke.media === 'pencil'
   );
   raster.data.mediaStroke = true;
