@@ -153,7 +153,10 @@ async function openApp(page) {
 async function applyView(page, opts) {
   const pan = { x: 0, y: 0 };
   if (opts.zoomIn) {
+    const zoomHidden = await page.$eval('#zoom-control', (el) => el.hidden);
+    if (zoomHidden) await page.click('#zoom-btn');
     for (let i = 0; i < opts.zoomIn; i++) await page.click('#zoom-in');
+    await page.click('#zoom-btn');
     await sleep(60);
   }
   if (opts.pan) {

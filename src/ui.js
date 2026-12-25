@@ -13,6 +13,7 @@ import { toolIcon } from './icons.js';
 
 var toastTimer = null;
 var flyoutTimer = null;
+var zoomFlyoutTimer = null;
 var clearTimer = null;
 var confirmClear = false;
 
@@ -192,6 +193,8 @@ export function openToolFlyout() {
   var btn = document.getElementById('tool-btn');
   if (!fly) return;
   closeHeaderPops();
+  closeZoomFlyout();
+  closeThemePop();
   clearTimeout(flyoutTimer);
   fly.hidden = false;
   fly.classList.remove('closing');
@@ -206,6 +209,60 @@ export function toggleToolFlyout() {
   var fly = document.getElementById('tool-flyout');
   if (!fly || fly.hidden || fly.classList.contains('closing')) openToolFlyout();
   else closeToolFlyout();
+}
+
+function closeThemePop() {
+  var pop = document.getElementById('themes-pop');
+  var btn = document.getElementById('themes-toggle');
+  if (pop) pop.hidden = true;
+  if (btn) btn.classList.remove('on');
+}
+
+export function closeZoomFlyout() {
+  var fly = document.getElementById('zoom-control');
+  var btn = document.getElementById('zoom-btn');
+  if (!fly || fly.hidden) return;
+  fly.classList.add('closing');
+  fly.hidden = true;
+  clearTimeout(zoomFlyoutTimer);
+  zoomFlyoutTimer = setTimeout(function () {
+    fly.classList.remove('closing');
+  }, 160);
+  if (btn) btn.classList.remove('on');
+  setExpanded('zoom-btn', false);
+}
+
+function placeZoomFlyout() {
+  var fly = document.getElementById('zoom-control');
+  var btn = document.getElementById('zoom-btn');
+  if (!fly || !btn) return;
+  var br = btn.getBoundingClientRect();
+  var width = fly.offsetWidth || 180;
+  var left = br.right - width;
+  left = Math.max(12, Math.min(left, window.innerWidth - width - 12));
+  fly.style.left = left + 'px';
+  fly.style.right = 'auto';
+}
+
+export function openZoomFlyout() {
+  var fly = document.getElementById('zoom-control');
+  var btn = document.getElementById('zoom-btn');
+  if (!fly) return;
+  closeToolFlyout();
+  closeHeaderPops();
+  closeThemePop();
+  clearTimeout(zoomFlyoutTimer);
+  fly.hidden = false;
+  fly.classList.remove('closing');
+  if (btn) btn.classList.add('on');
+  setExpanded('zoom-btn', true);
+  placeZoomFlyout();
+}
+
+export function toggleZoomFlyout() {
+  var fly = document.getElementById('zoom-control');
+  if (!fly || fly.hidden || fly.classList.contains('closing')) openZoomFlyout();
+  else closeZoomFlyout();
 }
 
 var HEADER_POPS = [
@@ -230,6 +287,8 @@ function closeHeaderPops(except) {
 export function chromeOpen() {
   var fly = document.getElementById('tool-flyout');
   if (fly && !fly.hidden) return true;
+  var zoom = document.getElementById('zoom-control');
+  if (zoom && !zoom.hidden) return true;
   return HEADER_POPS.some(function (entry) {
     var el = document.getElementById(entry.pop);
     return el && !el.hidden;
@@ -238,6 +297,7 @@ export function chromeOpen() {
 
 export function closeChrome() {
   closeToolFlyout();
+  closeZoomFlyout();
   closeHeaderPops();
 }
 
@@ -257,6 +317,8 @@ function toggleHeaderPop(popId, btnId) {
   if (!pop) return;
   var open = pop.hidden;
   closeToolFlyout();
+  closeZoomFlyout();
+  closeThemePop();
   closeHeaderPops(open ? popId : null);
   pop.hidden = !open;
   if (btn) btn.classList.toggle('on', open);
@@ -422,6 +484,17 @@ export function setupUI() {
     toggleToolFlyout();
   });
 
+  document.getElementById('zoom-btn').addEventListener('click', function (ev) {
+    ev.stopPropagation();
+    toggleZoomFlyout();
+  });
+  document.getElementById('zoom-control').addEventListener('pointerdown', function (ev) {
+    ev.stopPropagation();
+  });
+  document.addEventListener('stillness-close-zoom', function () {
+    closeZoomFlyout();
+  });
+
   document.querySelectorAll('[data-tool]').forEach(function (b) {
     b.onclick = function () { setTool(b.dataset.tool); };
   });
@@ -519,6 +592,8 @@ export function setupUI() {
   window.addEventListener('resize', function () {
     var fly = document.getElementById('tool-flyout');
     if (fly && !fly.hidden) placeToolFlyout();
+    var zoom = document.getElementById('zoom-control');
+    if (zoom && !zoom.hidden) placeZoomFlyout();
     HEADER_POPS.forEach(function (entry) {
       var pop = document.getElementById(entry.pop);
       var btn = document.getElementById(entry.btn);
@@ -532,6 +607,11 @@ export function setupUI() {
     var dock = document.getElementById('color-dock');
     if (fly && !fly.hidden && !fly.contains(ev.target) && !(toolBtn && toolBtn.contains(ev.target)) && !(dock && dock.contains(ev.target))) {
       closeToolFlyout();
+    }
+    var zoom = document.getElementById('zoom-control');
+    var zoomBtn = document.getElementById('zoom-btn');
+    if (zoom && !zoom.hidden && !zoom.contains(ev.target) && !(zoomBtn && zoomBtn.contains(ev.target))) {
+      closeZoomFlyout();
     }
     HEADER_POPS.forEach(function (entry) {
       var pop = document.getElementById(entry.pop);
