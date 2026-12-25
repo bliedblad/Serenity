@@ -104,6 +104,11 @@
   background:rgba(61,90,76,.12);border-color:rgba(61,90,76,.25);color:var(--accent)
 }
 .tool-btn svg,.tool-pick svg,.zoom-btn svg{display:block}
+.tool-btn svg.tool-icon{width:24px;height:24px}
+.tool-pick svg.tool-icon{width:28px;height:28px}
+.tool-btn svg.tool-icon,.tool-pick svg.tool-icon,.history-list button svg.tool-icon{
+  overflow:visible
+}
 .zoom-btn{
   flex:0 0 auto;height:34px;min-height:34px;width:34px;padding:0;
   display:inline-flex;align-items:center;justify-content:center;

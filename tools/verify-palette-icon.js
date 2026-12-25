@@ -2,7 +2,7 @@ import puppeteer from 'puppeteer';
 import fs from 'fs';
 import crypto from 'crypto';
 
-const URL = process.env.STILLNESS_URL || 'http://127.0.0.1:4173/Stillness/';
+const URL = process.env.STILLNESS_URL || 'http://127.0.0.1:4173/Serenity/';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const WATERCOLOR = [

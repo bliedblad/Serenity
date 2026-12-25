@@ -161,7 +161,7 @@ export function sampleCanvasColor(canvas, clientX, clientY) {
 function startEyedropperFromPicker() {
   // Native <input type="color"> already includes an eyedropper on desktop
   // Chromium and iPad Safari. Canvas sampling is the fallback when the
-  // page cannot rely on that screen sampler, matching Stillness strokes.
+  // page cannot rely on that screen sampler, matching Serenity strokes.
   beginEyedropperSample();
 }
 

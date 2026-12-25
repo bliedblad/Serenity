@@ -18,7 +18,7 @@ function sha256(buf) {
 }
 
 function swSource(version, files) {
-  return `/* Stillness service worker: atomic versioned offline cache. Generated at build time. */
+  return `/* Serenity service worker: atomic versioned offline cache. Generated at build time. */
 const VERSION = ${JSON.stringify(version)};
 const CACHE = 'stillness-app-' + VERSION;
 const PRECACHE = ${JSON.stringify(files, null, 2)};

@@ -88,7 +88,7 @@ export function savePng(cvs) {
   paper.view.center = oldCenter;
   paper.view.update();
   var a = document.createElement('a');
-  a.download = 'stillness-coloring.png';
+  a.download = 'serenity-coloring.png';
   a.href = exp.toDataURL('image/png');
   a.click();
   toast('PNG saved!');
@@ -101,7 +101,7 @@ export function setupExport(cvs) {
     var svg = paper.project.exportSVG({ asString: true });
     var blob = new Blob([svg], { type: 'image/svg+xml' });
     var a = document.createElement('a');
-    a.download = 'stillness-coloring.svg';
+    a.download = 'serenity-coloring.svg';
     a.href = URL.createObjectURL(blob);
     a.click();
     toast('SVG saved!');
@@ -155,9 +155,9 @@ function renderToBlob(cvs) {
 
 export function shareAsImage(cvs) {
   renderToBlob(cvs).then(function (blob) {
-    var file = new File([blob], 'stillness-coloring.png', { type: 'image/png' });
+    var file = new File([blob], 'serenity-coloring.png', { type: 'image/png' });
     if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
-      navigator.share({ files: [file], title: 'My Stillness Coloring' }).then(function () {
+      navigator.share({ files: [file], title: 'My Serenity Coloring' }).then(function () {
         toast('Shared!');
       }).catch(function () {
         toast('Share cancelled');
@@ -176,7 +176,7 @@ export function shareAsImage(cvs) {
 
 function downloadBlob(blob) {
   var a = document.createElement('a');
-  a.download = 'stillness-coloring.png';
+  a.download = 'serenity-coloring.png';
   a.href = URL.createObjectURL(blob);
   a.click();
   toast('PNG saved!');

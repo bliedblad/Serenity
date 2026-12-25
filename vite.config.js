@@ -15,7 +15,7 @@ function stillnessOfflinePlugin() {
 }
 
 export default defineConfig({
-  base: '/Stillness/',
+  base: '/Serenity/',
   root: '.',
   publicDir: 'public',
   plugins: [stillnessOfflinePlugin()],
