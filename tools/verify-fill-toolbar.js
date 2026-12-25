@@ -99,6 +99,11 @@ async function runViewport(browser, name, viewport, shots) {
       themeMid: themes.top + themes.height / 2,
       dockMid: dock.top + dock.height / 2,
       themesLabel: document.getElementById('themes-toggle').textContent.trim(),
+      zoomBesideTheme: (() => {
+        const zoom = document.getElementById('zoom-btn').getBoundingClientRect();
+        return zoom.left - themes.right < 20 && zoom.left >= themes.right - 1;
+      })(),
+      zoomHidden: document.getElementById('zoom-control').hidden,
       nameRow: !!document.getElementById('color-name'),
       fillModes: document.querySelectorAll('[data-fill]').length
     };
@@ -106,8 +111,10 @@ async function runViewport(browser, name, viewport, shots) {
   assert(Math.abs(layout.leftGap - layout.rightGap) < 8, name + ' footer group not centered: ' + JSON.stringify(layout));
   assert(layout.toolHorizontal, name + ' tool label is not beside the icon');
   assert(layout.toolH <= layout.swatchH + 10, name + ' tool button too tall: ' + JSON.stringify(layout));
-  assert(layout.themesGap >= 0 && layout.themesGap < 20, name + ' COLOR THEME gap from wheel: ' + layout.themesGap);
-  assert(layout.themesLabel.toUpperCase() === 'COLOR THEME', name + ' theme label ' + layout.themesLabel);
+  assert(layout.themesGap >= 0 && layout.themesGap < 20, name + ' THEME gap from wheel: ' + layout.themesGap);
+  assert(layout.themesLabel.toUpperCase() === 'THEME', name + ' theme label ' + layout.themesLabel);
+  assert(layout.zoomBesideTheme, name + ' Zoom button is not beside THEME');
+  assert(layout.zoomHidden, name + ' zoom fly-out is visible before the Zoom button is tapped');
   assert(Math.abs(layout.toolMid - layout.dockMid) < 6, name + ' tool button not vertically centered');
   assert(Math.abs(layout.themeMid - layout.dockMid) < 6, name + ' theme button not vertically centered');
   assert(!layout.nameRow, name + ' static color name still present');

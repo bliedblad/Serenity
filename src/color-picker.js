@@ -191,6 +191,7 @@ export function setupColorPicker(changeHandler) {
       themesPop.hidden = !open;
       themesToggle.classList.toggle('on', open);
       if (open) {
+        document.dispatchEvent(new Event('stillness-close-zoom'));
         var dock = document.getElementById('color-dock');
         var br = themesToggle.getBoundingClientRect();
         var dr = dock.getBoundingClientRect();

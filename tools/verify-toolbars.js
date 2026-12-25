@@ -18,11 +18,12 @@ async function layout(page) {
     const swatches = [...document.querySelectorAll('#col-grid .swatch')];
     const picker = document.getElementById('color-native');
     const themes = document.getElementById('themes-toggle');
+    const zoomBtn = document.getElementById('zoom-btn');
     const hr = header.getBoundingClientRect();
     const dr = dock.getBoundingClientRect();
     const overflowX = document.documentElement.scrollWidth > window.innerWidth + 1
       || document.body.scrollWidth > window.innerWidth + 1;
-    const clipped = [toolBtn, picker, themes, ...swatches].some((el) => {
+    const clipped = [toolBtn, picker, themes, zoomBtn, ...swatches].some((el) => {
       const r = el.getBoundingClientRect();
       return r.left < -1 || r.right > window.innerWidth + 1 || r.width < 8 || r.height < 8;
     });
@@ -103,6 +104,7 @@ async function runViewport(browser, name, viewport) {
     const tool = document.getElementById('tool-btn').getBoundingClientRect();
     const picker = document.getElementById('wheel-toggle').getBoundingClientRect();
     const themes = document.getElementById('themes-toggle').getBoundingClientRect();
+    const zoomBtn = document.getElementById('zoom-btn').getBoundingClientRect();
     const cluster = document.querySelector('.palette-cluster').getBoundingClientRect();
     const swatch = document.querySelector('#col-grid .swatch').getBoundingClientRect();
     const label = document.getElementById('tool-btn-label');
@@ -117,6 +119,7 @@ async function runViewport(browser, name, viewport) {
         return r.left >= tool.right - 1 && r.right <= picker.left + 1 && r.width >= 20;
       }),
       themesBesideWheel: themes.left - picker.right < 20 && themes.left >= picker.right - 1,
+      zoomBesideTheme: zoomBtn.left - themes.right < 20 && zoomBtn.left >= themes.right - 1,
       themesLabel: document.getElementById('themes-toggle').textContent.trim(),
       toolHorizontal: label.getBoundingClientRect().left >= icon.right - 1,
       toolSlightlyTaller: tool.height <= swatch.height + 10,
@@ -126,20 +129,25 @@ async function runViewport(browser, name, viewport) {
       rightGap,
       toolCenterY: tool.top + tool.height / 2,
       themeCenterY: themes.top + themes.height / 2,
+      zoomCenterY: zoomBtn.top + zoomBtn.height / 2,
       dockCenterY: dock.top + dock.height / 2,
       dockHeight: dock.height
     };
   });
   assert(footer.swatchFit, name + ' pigment swatches overlap the tool button or picker');
-  assert(footer.themesBesideWheel, name + ' COLOR THEME is not beside the rainbow wheel');
-  assert(footer.themesLabel.toUpperCase() === 'COLOR THEME', name + ' theme button label: ' + footer.themesLabel);
+  assert(footer.themesBesideWheel, name + ' THEME is not beside the rainbow wheel');
+  assert(footer.zoomBesideTheme, name + ' Zoom is not beside THEME');
+  assert(footer.themesLabel.toUpperCase() === 'THEME', name + ' theme button label: ' + footer.themesLabel);
   assert(footer.toolHorizontal, name + ' tool button text is not to the right of the icon');
   assert(footer.toolSlightlyTaller, name + ' tool button is too tall compared with swatches');
   assert(footer.noStaticName, name + ' static color-name row is still present');
   assert(footer.centered, name + ' footer controls are not centered: ' + JSON.stringify(footer));
   assert(footer.leftGap >= 14 && footer.rightGap >= 14, name + ' footer controls sit too close to the screen edges: ' + JSON.stringify(footer));
   assert(Math.abs(footer.toolCenterY - footer.dockCenterY) < 6, name + ' tool button is not vertically centered');
-  assert(Math.abs(footer.themeCenterY - footer.dockCenterY) < 6, name + ' COLOR THEME is not vertically centered');
+  assert(Math.abs(footer.themeCenterY - footer.dockCenterY) < 6, name + ' THEME is not vertically centered');
+  assert(Math.abs(footer.zoomCenterY - footer.dockCenterY) < 6, name + ' Zoom is not vertically centered');
+  const zoomHidden = await page.$eval('#zoom-control', (el) => el.hidden);
+  assert(zoomHidden, name + ' floating zoom pill is still visible over the canvas');
   assert(!ui.overflowX, name + ' horizontal overflow');
   assert(!ui.clipped, name + ' bottom bar controls clipped');
   assert(!ui.hamburger && !ui.sidebar, name + ' hamburger or drawer still present');
