@@ -1,78 +1,14 @@
 import paper from 'paper';
 import { S } from './state.js';
-import { layers, updZoomUI, zoomToFit } from './canvas.js';
+import { layers, updZoomUI, zoomToFit, clientToProject, applyPinch } from './canvas.js';
 import { pushUndo, doUndo, doRedo, BrushCmd, RegionPaintCmd } from './undo.js';
-import { playSound } from './audio.js';
 import { toast, updateColorUI, setTool } from './ui.js';
 import { rememberColor } from './color-picker.js';
 import { paperColorToHex } from './color-utils.js';
 import {
   findRegionOverlays, createPencilFill,
-  startPencilStroke, extendPencilStroke, finishPencilStroke
+  startPencilStroke, extendPencilStroke, finishPencilStroke, cancelPencilStroke
 } from './pencil.js';
-
-/* ── Fill animation helpers ── */
-
-var _reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-
-function animateFillPulse(item) {
-  var savedOp = item.opacity;
-  item.opacity = 0.3;
-  var start = null;
-  var dur = 300;
-  function step(ts) {
-    if (!start) start = ts;
-    var t = Math.min((ts - start) / dur, 1);
-    item.opacity = 0.3 + 0.7 * (1 - (1 - t) * (1 - t));
-    if (t < 1) requestAnimationFrame(step);
-    else item.opacity = savedOp;
-  }
-  requestAnimationFrame(step);
-}
-
-function spawnParticles(point, color) {
-  var count = 6 + Math.floor(Math.random() * 3);
-  var particles = [];
-  for (var i = 0; i < count; i++) {
-    var angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
-    var hueShift = (Math.random() - 0.5) * 20;
-    var pc = color.clone();
-    pc.hue += hueShift;
-    var circle = new paper.Path.Circle({
-      center: point,
-      radius: 3,
-      fillColor: pc,
-      opacity: 1,
-      insert: false
-    });
-    layers.brushLayer.addChild(circle);
-    particles.push({ item: circle, angle: angle });
-  }
-
-  var start = null;
-  var dur = 400;
-  var speed = 25;
-  function step(ts) {
-    if (!start) start = ts;
-    var t = Math.min((ts - start) / dur, 1);
-    for (var j = 0; j < particles.length; j++) {
-      var p = particles[j];
-      var dist = speed * t;
-      p.item.position = point.add(new paper.Point(
-        Math.cos(p.angle) * dist,
-        Math.sin(p.angle) * dist
-      ));
-      p.item.opacity = 1 - t;
-      p.item.scaling = 1 - t * 0.6;
-    }
-    if (t < 1) {
-      requestAnimationFrame(step);
-    } else {
-      for (var k = 0; k < particles.length; k++) particles[k].item.remove();
-    }
-  }
-  requestAnimationFrame(step);
-}
 
 function hitFillable(point) {
   var hit = layers.patLayer.hitTest(point, {
@@ -108,25 +44,132 @@ function gradientEndpoints(item, from, to) {
     var c = item.bounds.center;
     var r = Math.max(item.bounds.width, item.bounds.height) / 2 || 20;
     var a = (S.gradAngle || 0) * Math.PI / 180;
-    var dx = Math.cos(a) * r;
-    var dy = Math.sin(a) * r;
     return {
-      from: new paper.Point(c.x - dx, c.y - dy),
-      to: new paper.Point(c.x + dx, c.y + dy)
+      from: new paper.Point(c.x - Math.cos(a) * r, c.y - Math.sin(a) * r),
+      to: new paper.Point(c.x + Math.cos(a) * r, c.y + Math.sin(a) * r)
     };
   }
   return { from: from, to: to };
 }
 
-export function setupTools(cvs) {
-  var paperTool = new paper.Tool();
-  paperTool.minDistance = 2;
+function cancelTentative() {
+  if (S.pencilStroke) {
+    cancelPencilStroke(S.pencilStroke);
+    S.pencilStroke = null;
+  }
+  if (S.brushPath) {
+    S.brushPath.remove();
+    S.brushPath = null;
+  }
+  S.gradItem = null;
+  S.gradPt = null;
+}
 
-  paperTool.onMouseDown = function (ev) {
-    if (S.panning) { S.panPt = ev.point; return; }
+function isDrawPointer(ev) {
+  if (ev.pointerType === 'pen') return true;
+  if (ev.pointerType === 'mouse') return true;
+  if (ev.pointerType === 'touch') return !S.pencilOnly;
+  return true;
+}
+
+export function setupTools(cvs) {
+  var pointers = {};
+  var drawingId = null;
+  var pinch = null;
+  var fingerPan = null;
+
+  function touchPointers() {
+    return Object.keys(pointers).map(function (id) { return pointers[id]; }).filter(function (p) {
+      return p.pointerType === 'touch';
+    });
+  }
+
+  function beginPinch() {
+    var touches = touchPointers();
+    if (touches.length < 2) return;
+    cancelTentative();
+    drawingId = null;
+    fingerPan = null;
+    var a = touches[0], b = touches[1];
+    var dx = a.clientX - b.clientX, dy = a.clientY - b.clientY;
+    pinch = {
+      dist: Math.sqrt(dx * dx + dy * dy) || 1,
+      zoom: paper.view.zoom,
+      mid: { x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2 }
+    };
+  }
+
+  function onDown(ev) {
+    pointers[ev.pointerId] = ev;
+    if (ev.pointerType === 'pen') {
+      S.penSeen = true;
+      if (!S.pencilOnly) {
+        S.pencilOnly = true;
+        var tog = document.getElementById('pencil-only');
+        if (tog) tog.classList.add('active');
+      }
+    }
+
+    var touches = touchPointers();
+    if (touches.length >= 2) {
+      beginPinch();
+      ev.preventDefault();
+      return;
+    }
+
+    if (ev.pointerType === 'touch' && S.pencilOnly) {
+      cancelTentative();
+      fingerPan = { x: ev.clientX, y: ev.clientY, id: ev.pointerId };
+      ev.preventDefault();
+      return;
+    }
+
+    if (!isDrawPointer(ev)) return;
+    drawingId = ev.pointerId;
+    var pt = clientToProject(cvs, ev.clientX, ev.clientY);
+    handleDown(pt);
+    ev.preventDefault();
+  }
+
+  function onMove(ev) {
+    if (pointers[ev.pointerId]) pointers[ev.pointerId] = ev;
+    if (pinch) {
+      var touches = touchPointers();
+      if (touches.length >= 2) applyPinch(cvs, pinch, touches[0], touches[1]);
+      ev.preventDefault();
+      return;
+    }
+    if (fingerPan && fingerPan.id === ev.pointerId) {
+      var rect = cvs.getBoundingClientRect();
+      var prev = paper.view.viewToProject(new paper.Point(fingerPan.x - rect.left, fingerPan.y - rect.top));
+      var curr = paper.view.viewToProject(new paper.Point(ev.clientX - rect.left, ev.clientY - rect.top));
+      paper.view.center = paper.view.center.add(prev.subtract(curr));
+      fingerPan.x = ev.clientX;
+      fingerPan.y = ev.clientY;
+      updZoomUI();
+      ev.preventDefault();
+      return;
+    }
+    if (drawingId !== ev.pointerId) return;
+    handleDrag(clientToProject(cvs, ev.clientX, ev.clientY));
+    ev.preventDefault();
+  }
+
+  function onUp(ev) {
+    delete pointers[ev.pointerId];
+    if (pinch && touchPointers().length < 2) pinch = null;
+    if (fingerPan && fingerPan.id === ev.pointerId) fingerPan = null;
+    if (drawingId === ev.pointerId) {
+      handleUp(clientToProject(cvs, ev.clientX, ev.clientY));
+      drawingId = null;
+    }
+  }
+
+  function handleDown(pt) {
+    if (S.panning) { S.panPt = pt; return; }
 
     if (S.tool === 'fill') {
-      var item = hitFillable(ev.point);
+      var item = hitFillable(pt);
       if (item) {
         if (S.fillStyle === 'pencil') {
           paintRegion(item, S.color.clone(), function () { return createPencilFill(item, S.color); });
@@ -134,14 +177,8 @@ export function setupTools(cvs) {
           paintRegion(item, S.color.clone(), null);
         }
         rememberColor(paperColorToHex(S.color));
-        playSound();
-        if (!_reducedMotion.matches) {
-          animateFillPulse(item);
-          spawnParticles(ev.point, S.color.clone());
-        }
       }
-    }
-    else if (S.tool === 'brush') {
+    } else if (S.tool === 'brush') {
       layers.brushLayer.activate();
       S.brushPath = new paper.Path({
         strokeColor: S.color.clone(),
@@ -149,42 +186,33 @@ export function setupTools(cvs) {
         strokeCap: 'round', strokeJoin: 'round',
         opacity: S.brushOp
       });
-      S.brushPath.add(ev.point);
+      S.brushPath.add(pt);
       layers.patLayer.activate();
-    }
-    else if (S.tool === 'pencil') {
-      var region = hitFillable(ev.point);
-      if (!region) {
+    } else if (S.tool === 'pencil') {
+      var region = hitFillable(pt);
+      if (S.stayInLines && !region) {
         toast('Start inside a region');
         return;
       }
-      S.pencilStroke = startPencilStroke(region, ev.point, S.color, S.pencilSz);
-    }
-    else if (S.tool === 'gradient') {
-      var gItem = hitFillable(ev.point);
-      if (gItem) {
-        S.gradItem = gItem; S.gradPt = ev.point;
-      }
-    }
-    else if (S.tool === 'eraser') {
-      var pencilHit = layers.patLayer.hitTest(ev.point, { fill: true, tolerance: 2 });
+      S.pencilStroke = startPencilStroke(region, pt, S.color, S.pencilSz, S.stayInLines);
+    } else if (S.tool === 'gradient') {
+      var gItem = hitFillable(pt);
+      if (gItem) { S.gradItem = gItem; S.gradPt = pt; }
+    } else if (S.tool === 'eraser') {
+      var pencilHit = layers.patLayer.hitTest(pt, { fill: true, tolerance: 2 });
       if (pencilHit && pencilHit.item && pencilHit.item.data && (pencilHit.item.data.pencilFill || pencilHit.item.data.pencilStroke)) {
         pushUndo(new BrushCmd(pencilHit.item, pencilHit.item.parent));
-        pencilHit.item.remove(); playSound(); return;
+        pencilHit.item.remove(); return;
       }
-      var bh = layers.brushLayer.hitTest(ev.point, { fill: true, stroke: true, tolerance: 5 });
-      if (bh && bh.item) {
-        pushUndo(new BrushCmd(bh.item, layers.brushLayer));
-        bh.item.remove(); playSound(); return;
+      var freeHit = layers.brushLayer.hitTest(pt, { fill: true, stroke: true, tolerance: 5 });
+      if (freeHit && freeHit.item) {
+        pushUndo(new BrushCmd(freeHit.item, layers.brushLayer));
+        freeHit.item.remove(); return;
       }
-      var eItem = hitFillable(ev.point);
-      if (eItem) {
-        paintRegion(eItem, new paper.Color('white'), null);
-        playSound();
-      }
-    }
-    else if (S.tool === 'eyedropper') {
-      var hit = paper.project.hitTest(ev.point, { fill: true, stroke: true, tolerance: 2 });
+      var eItem = hitFillable(pt);
+      if (eItem) paintRegion(eItem, new paper.Color('white'), null);
+    } else if (S.tool === 'eyedropper') {
+      var hit = paper.project.hitTest(pt, { fill: true, stroke: true, tolerance: 2 });
       if (hit && hit.item) {
         var c = hit.item.fillColor || hit.item.strokeColor;
         if (c && c.toCSS && c.type !== 'gradient') {
@@ -192,58 +220,57 @@ export function setupTools(cvs) {
           if (S.gcSel === 1) S.gc1 = S.color.clone(); else S.gc2 = S.color.clone();
           updateColorUI();
           rememberColor(paperColorToHex(S.color));
-          toast('Color picked!');
+          toast('Color picked');
         }
       }
     }
-  };
+  }
 
-  paperTool.onMouseDrag = function (ev) {
+  function handleDrag(pt) {
     if (S.panning && S.panPt) {
-      paper.view.center = paper.view.center.add(S.panPt.subtract(ev.point));
-      S.panPt = ev.point;
-      updZoomUI(); return;
+      paper.view.center = paper.view.center.add(S.panPt.subtract(pt));
+      S.panPt = pt;
+      updZoomUI();
+      return;
     }
-    if (S.tool === 'brush' && S.brushPath) {
-      S.brushPath.add(ev.point);
-    }
-    if (S.tool === 'pencil' && S.pencilStroke) {
-      extendPencilStroke(S.pencilStroke, ev.point);
-    }
-  };
+    if (S.tool === 'brush' && S.brushPath) S.brushPath.add(pt);
+    if (S.tool === 'pencil' && S.pencilStroke) extendPencilStroke(S.pencilStroke, pt);
+  }
 
-  paperTool.onMouseUp = function (ev) {
+  function handleUp(pt) {
     if (S.panning) { S.panPt = null; return; }
-
     if (S.tool === 'brush' && S.brushPath) {
       S.brushPath.simplify(2.5);
       pushUndo(new BrushCmd(S.brushPath, layers.brushLayer));
       rememberColor(paperColorToHex(S.color));
       S.brushPath = null;
-      playSound();
-    }
-    else if (S.tool === 'pencil' && S.pencilStroke) {
+    } else if (S.tool === 'pencil' && S.pencilStroke) {
       var raster = finishPencilStroke(S.pencilStroke);
-      if (raster) pushUndo(new BrushCmd(raster, raster.parent || layers.patLayer));
+      if (raster) pushUndo(new BrushCmd(raster, raster.parent || layers.brushLayer));
       rememberColor(paperColorToHex(S.color));
       S.pencilStroke = null;
-      playSound();
-    }
-    else if (S.tool === 'gradient' && S.gradItem) {
-      var item = S.gradItem, from = S.gradPt, to = ev.point;
+    } else if (S.tool === 'gradient' && S.gradItem) {
+      var item = S.gradItem, from = S.gradPt, to = pt;
       var ends = gradientEndpoints(item, from, to);
-      var isRadial = S.gradType === 'radial';
       var newC = new paper.Color({
-        gradient: { stops: [S.gc1.clone(), S.gc2.clone()], radial: isRadial },
+        gradient: { stops: [S.gc1.clone(), S.gc2.clone()], radial: S.gradType === 'radial' },
         origin: ends.from, destination: ends.to
       });
       paintRegion(item, newC, null);
       rememberColor(paperColorToHex(S.gc1));
       rememberColor(paperColorToHex(S.gc2));
-      playSound();
       S.gradItem = null; S.gradPt = null;
     }
-  };
+  }
+
+  var wrap = document.getElementById('canvas-wrap');
+  wrap.addEventListener('pointerdown', onDown);
+  wrap.addEventListener('pointermove', onMove);
+  wrap.addEventListener('pointerup', onUp);
+  wrap.addEventListener('pointercancel', onUp);
+  wrap.addEventListener('pointerleave', function (ev) {
+    if (drawingId === ev.pointerId) onUp(ev);
+  });
 
   document.addEventListener('keydown', function (e) {
     if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
@@ -264,3 +291,5 @@ export function setupTools(cvs) {
     if (e.code === 'Space') { S.panning = false; cvs.style.cursor = 'crosshair'; }
   });
 }
+
+export { cancelTentative };
