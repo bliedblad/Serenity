@@ -31,7 +31,7 @@ async function mapping(page) {
     const rect = canvas.getBoundingClientRect();
     const narrow = rect.width <= 900;
     const padX = narrow ? 24 : 40;
-    const padY = narrow ? 180 : 120;
+    const padY = narrow ? 220 : 120;
     const fit = Math.max(0.2, Math.min((rect.width - padX) / 800, (rect.height - padY) / 800));
     return {
       left: rect.left, top: rect.top, width: rect.width, height: rect.height,
@@ -239,7 +239,7 @@ async function runCase(browser, label, viewport, opts = {}) {
   assert(farYellowAfterPencilErase >= farYellowBeforePencilErase * 0.9, label + ' sketch erase cleared distant yellow fills: ' + JSON.stringify({ farYellowBeforePencilErase, farYellowAfterPencilErase }));
 
   // Free-draw stroke, then erase a distant filled region: stroke must remain
-  await page.click('[data-tool="sketch"]');
+  await page.click('[data-tool="pencil"]');
   await page.click('#free-draw');
   await page.click('#col-grid .swatch:nth-child(5)');
   const strokeOrigin = clientFromProject(await mapping(page), 400, 400, zoom, pan);
@@ -273,12 +273,12 @@ async function runCase(browser, label, viewport, opts = {}) {
   await page.click('[data-tool="fill"]');
   await page.click('[data-fill="solid"]');
   await clickClient(page, farFill.x, farFill.y);
-  await page.click('[data-tool="brush"]');
+  await page.click('[data-tool="pen"]');
   await page.mouse.move(strokeOrigin.x - 30, strokeOrigin.y - 20);
   await page.mouse.down();
   await page.mouse.move(strokeOrigin.x - 10, strokeOrigin.y - 8, { steps: 5 });
   await page.mouse.up();
-  await page.click('[data-tool="crayon"]');
+  await page.click('[data-tool="watercolor"]');
   await page.click('#stay-lines');
   await page.mouse.move(farFill.x, farFill.y);
   await page.mouse.down();

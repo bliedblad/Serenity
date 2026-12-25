@@ -58,12 +58,10 @@ function applyPickedHex(hex) {
 export function setTool(t) {
   S.tool = t;
   document.querySelectorAll('[data-tool]').forEach(function (b) { b.classList.toggle('active', b.dataset.tool === t); });
-  var drawing = t === 'sketch' || t === 'pencil' || t === 'crayon' || t === 'watercolor' || t === 'brush';
-  document.getElementById('brush-cfg').style.display = t === 'brush' && !S.stayInLines ? 'block' : 'none';
+  var drawing = t === 'pencil' || t === 'watercolor';
+  document.getElementById('brush-cfg').style.display = t === 'pen' ? 'block' : 'none';
   document.getElementById('draw-cfg').style.display = drawing ? 'block' : 'none';
-  document.getElementById('sketch-size-row').style.display = t === 'sketch' ? 'flex' : 'none';
   document.getElementById('pencil-size-row').style.display = t === 'pencil' ? 'flex' : 'none';
-  document.getElementById('crayon-size-row').style.display = t === 'crayon' ? 'flex' : 'none';
   document.getElementById('water-size-row').style.display = t === 'watercolor' ? 'flex' : 'none';
   document.getElementById('fill-cfg').style.display = t === 'fill' ? 'block' : 'none';
   document.getElementById('grad-cfg').style.display = t === 'fill' && S.fillStyle === 'gradient' ? 'block' : 'none';
@@ -76,6 +74,8 @@ export function setTool(t) {
     stay.setAttribute('aria-pressed', S.stayInLines ? 'true' : 'false');
     free.setAttribute('aria-pressed', S.stayInLines ? 'false' : 'true');
   }
+  var tray = document.getElementById('mode-tray');
+  if (tray) tray.style.display = (t === 'fill' || t === 'pen' || drawing) ? '' : 'none';
   var cvs = document.getElementById('canvas');
   cvs.style.cursor = 'crosshair';
   if (t === 'fill' && S.fillStyle === 'gradient') {
@@ -93,6 +93,9 @@ export function loadPattern(idx) {
   generators[idx]();
   rebuildOutlines();
   S.pat = idx;
+  S.brushPath = null;
+  S.penClip = null;
+  S.pencilStroke = null;
   undo.length = 0; redo.length = 0; updUndoUI();
   zoomToFit();
   document.querySelectorAll('.pbtn').forEach(function (b, i) { b.classList.toggle('active', i === idx); });
@@ -142,9 +145,7 @@ export function setupUI() {
 
   document.getElementById('b-size').oninput = function () { S.brushSz = +this.value; document.getElementById('bs-v').textContent = this.value; };
   document.getElementById('b-opa').oninput = function () { S.brushOp = this.value / 100; document.getElementById('bo-v').textContent = this.value; };
-  document.getElementById('s-size').oninput = function () { S.sketchSz = +this.value; document.getElementById('ss-v').textContent = this.value; };
   document.getElementById('p-size').oninput = function () { S.pencilSz = +this.value; document.getElementById('ps-v').textContent = this.value; };
-  document.getElementById('c-size').oninput = function () { S.crayonSz = +this.value; document.getElementById('cs-v').textContent = this.value; };
   document.getElementById('w-size').oninput = function () { S.waterSz = +this.value; document.getElementById('ws-v').textContent = this.value; };
 
   document.querySelectorAll('[data-fill]').forEach(function (b) {

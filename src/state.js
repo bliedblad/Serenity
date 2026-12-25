@@ -125,9 +125,7 @@ export const S = {
   gradType: 'linear',
   gradAngle: 90,
   brushSz: 5, brushOp: 1,
-  sketchSz: 12,
-  pencilSz: 18,
-  crayonSz: 16,
+  pencilSz: 12,
   waterSz: 18,
   fillStyle: 'solid',
   stayInLines: true,
@@ -139,6 +137,7 @@ export const S = {
   panning: false, panPt: null,
   gradItem: null, gradPt: null,
   brushPath: null,
+  penClip: null,
   pencilStroke: null,
   gcSel: 1,
 };
