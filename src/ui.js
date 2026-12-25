@@ -96,6 +96,7 @@ export function loadPattern(idx) {
   S.brushPath = null;
   S.penClip = null;
   S.pencilStroke = null;
+  S.drawLast = null;
   undo.length = 0; redo.length = 0; updUndoUI();
   zoomToFit();
   document.querySelectorAll('.pbtn').forEach(function (b, i) { b.classList.toggle('active', i === idx); });

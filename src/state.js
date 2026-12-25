@@ -139,5 +139,6 @@ export const S = {
   brushPath: null,
   penClip: null,
   pencilStroke: null,
+  drawLast: null,
   gcSel: 1,
 };
