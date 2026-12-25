@@ -1,5 +1,5 @@
 import paper from 'paper';
-import { S, THEMES, PAT_NAMES } from './state.js';
+import { S, PAT_NAMES } from './state.js';
 import { layers, zoomToFit, rebuildOutlines } from './canvas.js';
 import { undo, redo, updUndoUI } from './undo.js';
 import { generators } from './patterns/index.js';
@@ -7,10 +7,17 @@ import { toggleHandpan, setHandpanVolume, unlockHandpan } from './handpan.js';
 import { getGalleryItems, loadFromGallery, deleteFromGallery } from './export.js';
 import { paperColorToHex } from './color-utils.js';
 import {
-  setupColorPicker, syncPickerUI, applyExternalColor, rememberColor, applyTheme
+  setupColorPicker, syncPickerUI, applyExternalColor, rememberColor
 } from './color-picker.js';
 
 var toastTimer = null;
+
+function syncSwitch(el, on) {
+  if (!el) return;
+  el.classList.toggle('active', !!on);
+  el.setAttribute('aria-checked', on ? 'true' : 'false');
+  el.setAttribute('aria-pressed', on ? 'true' : 'false');
+}
 
 export function toast(msg) {
   var t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show');
@@ -66,14 +73,7 @@ export function setTool(t) {
   document.getElementById('fill-cfg').style.display = t === 'fill' ? 'block' : 'none';
   document.getElementById('grad-cfg').style.display = t === 'fill' && S.fillStyle === 'gradient' ? 'block' : 'none';
   document.querySelectorAll('[data-fill]').forEach(function (x) { x.classList.toggle('active', x.dataset.fill === S.fillStyle); });
-  var stay = document.getElementById('stay-lines');
-  var free = document.getElementById('free-draw');
-  if (stay && free) {
-    stay.classList.toggle('active', S.stayInLines);
-    free.classList.toggle('active', !S.stayInLines);
-    stay.setAttribute('aria-pressed', S.stayInLines ? 'true' : 'false');
-    free.setAttribute('aria-pressed', S.stayInLines ? 'false' : 'true');
-  }
+  syncSwitch(document.getElementById('stay-lines'), S.stayInLines);
   var tray = document.getElementById('mode-tray');
   if (tray) tray.style.display = (t === 'fill' || t === 'pen' || drawing) ? '' : 'none';
   var cvs = document.getElementById('canvas');
@@ -117,23 +117,16 @@ export function setupUI() {
   function toggleSidebar() {
     var open = sidebar.classList.toggle('open');
     overlay.classList.toggle('show', open);
+    hamburger.setAttribute('aria-expanded', open ? 'true' : 'false');
   }
   hamburger.addEventListener('click', toggleSidebar);
   overlay.addEventListener('click', toggleSidebar);
-
-  var tgrid = document.getElementById('theme-grid');
-  Object.keys(THEMES).forEach(function (name) {
-    var b = document.createElement('button');
-    b.className = 'sbtn' + (name === S.theme ? ' active' : '');
-    b.dataset.theme = name;
-    b.textContent = name;
-    b.onclick = function () {
-      applyTheme(name);
-      updateColorUI();
-      tgrid.querySelectorAll('.sbtn').forEach(function (x) { x.classList.toggle('active', x.dataset.theme === name); });
-      toast('Theme: ' + name);
-    };
-    tgrid.appendChild(b);
+  document.querySelectorAll('.opt-row').forEach(function (row) {
+    row.addEventListener('click', function (ev) {
+      if (ev.target.closest('.toggle')) return;
+      var tog = row.querySelector('.toggle');
+      if (tog) tog.click();
+    });
   });
 
   setupColorPicker(function (hex) {
@@ -160,21 +153,18 @@ export function setupUI() {
     S.stayInLines = on;
     setTool(S.tool);
   }
-  document.getElementById('stay-lines').onclick = function () { setStay(true); };
-  document.getElementById('free-draw').onclick = function () { setStay(false); };
+  document.getElementById('stay-lines').onclick = function () { setStay(!S.stayInLines); };
   document.getElementById('stylus-only').onclick = function () {
     S.stylusOnly = !S.stylusOnly;
     S.pencilOnly = S.stylusOnly;
-    this.classList.toggle('active', S.stylusOnly);
-    this.setAttribute('aria-pressed', S.stylusOnly ? 'true' : 'false');
+    syncSwitch(this, S.stylusOnly);
   };
 
   var musicBtn = document.getElementById('music-btn');
   musicBtn.onclick = function () {
     unlockHandpan().then(function () { return toggleHandpan(); }).then(function (on) {
       S.musicOn = !!on;
-      musicBtn.classList.toggle('active', S.musicOn);
-      musicBtn.textContent = S.musicOn ? 'Mute' : 'Music';
+      syncSwitch(musicBtn, S.musicOn);
     }).catch(function () { toast('Tap again to start music'); });
   };
 

@@ -170,6 +170,7 @@ export function setupTools(cvs) {
         if (tog) {
           tog.classList.add('active');
           tog.setAttribute('aria-pressed', 'true');
+          tog.setAttribute('aria-checked', 'true');
         }
       }
     }

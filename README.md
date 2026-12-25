@@ -31,7 +31,7 @@ Built for stillness. Open it when the day feels loud.
 | **Watercolor** | `W` | Soft wet wash with feathered edges, pigment pooling, and translucent layering |
 | **Eraser** | `E` | Reset filled regions or remove drawn strokes |
 
-Sketch and Crayon live as Fill types, using the dry-grain textures from those media. **Stay in lines** / **Free draw** sits at the top-left and applies to Pen, Pencil, and Watercolor. **Stylus only** sits at the top-right.
+Sketch and Crayon live as Fill types, using the dry-grain textures from those media. **Stay in lines**, **Stylus only**, and **Music** live as toggles in the hamburger menu’s Options section, along with music volume. Stay in lines applies to Pen, Pencil, and Watercolor.
 
 ### 🧩 10 Coloring Patterns
 - **Mandala** — 12-fold symmetry with 200+ fillable regions across 6 concentric rings
@@ -118,7 +118,7 @@ npm run build
 Builds optimized static files into `docs/` for GitHub Pages.
 
 ### Option 3: GitHub Pages
-The site auto-deploys via **GitHub Actions** on every push to `main` at [https://bliedblad.github.io/Stillness/](https://bliedblad.github.io/Stillness/). Hang Drum music is synthesized in the browser and starts from the Music toggle, including on iPad Safari. The workflow installs dependencies, builds with Vite (`base: '/Stillness/'`), and publishes the `docs/` output.
+The site auto-deploys via **GitHub Actions** on every push to `main` at [https://bliedblad.github.io/Stillness/](https://bliedblad.github.io/Stillness/). Hang Drum music is synthesized in the browser and starts from the Music toggle in the hamburger Options section, including on iPad Safari. The workflow installs dependencies, builds with Vite (`base: '/Stillness/'`), and publishes the `docs/` output.
 
 ---
 
