@@ -9,8 +9,8 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='%236c63ff'/></svg>">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-  <script type="module" crossorigin src="/Stillness/assets/index-D-QaJccF.js"></script>
-  <link rel="stylesheet" crossorigin href="/Stillness/assets/index-CCvBe62S.css">
+  <script type="module" crossorigin src="/Stillness/assets/index-En_epmpb.js"></script>
+  <link rel="stylesheet" crossorigin href="/Stillness/assets/index-BTkoKYHD.css">
 </head>
 <body>
 
@@ -20,17 +20,41 @@
 </div>
 
 <header id="toolbar" class="float-panel app-header" role="banner">
-  <button id="hamburger-btn" class="tb" title="Studio" aria-label="Open studio tray" aria-expanded="false" aria-controls="sidebar">☰</button>
-  <div class="header-cluster" role="toolbar" aria-label="Drawing tools">
-    <button class="tb active" data-tool="fill" title="Fill (F)" aria-label="Fill tool">Fill</button>
-    <button class="tb" data-tool="pen" title="Pen (B)" aria-label="Pen tool">Pen</button>
-    <button class="tb" data-tool="pencil" title="Pencil (P)" aria-label="Pencil tool">Pencil</button>
-    <button class="tb" data-tool="watercolor" title="Watercolor (W)" aria-label="Watercolor tool">Watercolor</button>
-    <button class="tb" data-tool="eraser" title="Eraser (E)" aria-label="Eraser tool">Eraser</button>
-    <span class="sep"></span>
-    <button class="tb" id="undo-btn" title="Undo" aria-label="Undo">Undo</button>
-    <button class="tb" id="redo-btn" title="Redo" aria-label="Redo">Redo</button>
-    <span class="sep"></span>
+  <div class="header-cluster header-actions" role="toolbar" aria-label="Studio actions">
+    <button class="act patterns-act" id="patterns-btn" title="Patterns" aria-label="Patterns" aria-expanded="false" aria-controls="patterns-pop">
+      <img src="apple-touch-icon.png" width="22" height="22" alt="">
+      <span>Patterns</span>
+    </button>
+    <button class="act" id="undo-btn" title="Undo" aria-label="Undo" disabled>
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5.5 4 10.5l5 5 M4 10.5h10a4.75 4.75 0 0 1 0 9.5h-3"/></svg>
+      <span>Undo</span>
+    </button>
+    <button class="act" id="redo-btn" title="Redo" aria-label="Redo" disabled>
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5.5 20 10.5l-5 5 M20 10.5H10a4.75 4.75 0 0 0 0 9.5h3"/></svg>
+      <span>Redo</span>
+    </button>
+    <button class="act" id="history-btn" title="History: every step, click one to go back or forward to it" aria-label="History" aria-expanded="false" aria-controls="history-pop">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5a8.5 8.5 0 1 0 8.5 8.5 M3.5 12A8.5 8.5 0 0 1 12 3.5 M12 7.5V12l3 2 M3.5 7.5V12H8"/></svg>
+      <span>History</span>
+    </button>
+    <button class="act" id="clear-btn" title="Clear the pattern" aria-label="Clear">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14 M10 7V4.5h4V7 M7 7l1 13h8l1-13"/></svg>
+      <span>Clear</span>
+    </button>
+    <button class="act" id="export-btn" title="Export" aria-label="Export" aria-expanded="false" aria-controls="export-pop">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6 M20 4l-9 9 M18 13v6H5V6h6"/></svg>
+      <span>Export</span>
+    </button>
+    <button class="act" id="save-btn" title="Save" aria-label="Save" aria-expanded="false" aria-controls="save-pop">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11 M7.5 10.5 12 15l4.5-4.5 M5 19.5h14"/></svg>
+      <span>Save</span>
+    </button>
+    <button class="act" id="settings-btn" title="Settings" aria-label="Settings" aria-expanded="false" aria-controls="settings-pop">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9 M17 7h3 M4 17h3 M11 17h9 M15 5v4 M9 15v4"/></svg>
+      <span>Settings</span>
+    </button>
+  </div>
+  <div class="header-zoom" role="toolbar" aria-label="Zoom">
     <button class="tb" id="zoom-out" title="Zoom Out" aria-label="Zoom out">−</button>
     <button class="tb" id="zoom-fit" title="Fit" aria-label="Fit to screen">Fit</button>
     <button class="tb" id="zoom-in" title="Zoom In" aria-label="Zoom in">+</button>
@@ -38,54 +62,47 @@
   </div>
 </header>
 
-<div id="mode-tray" class="float-panel">
-  <div id="fill-cfg">
-    <div class="chip-row">
-      <button class="sbtn active" data-fill="solid">Solid</button>
-      <button class="sbtn" data-fill="sketch">Sketch</button>
-      <button class="sbtn" data-fill="crayon">Crayon</button>
-      <button class="sbtn" data-fill="gradient">Gradient</button>
-    </div>
+<div id="patterns-pop" class="float-panel header-pop patterns-pop" hidden role="dialog" aria-label="Patterns">
+  <div class="panel-head">
+    <span>Patterns</span>
+    <span class="sub">Choose a coloring page.</span>
   </div>
-  <div id="draw-cfg">
-    <div class="sr" id="pencil-size-row"><label>Size</label><input type="range" id="p-size" min="2" max="36" value="12"><span class="v" id="ps-v">12</span></div>
-    <div class="sr" id="water-size-row"><label>Size</label><input type="range" id="w-size" min="4" max="48" value="18"><span class="v" id="ws-v">18</span></div>
-  </div>
-  <div id="pencil-cfg" hidden></div>
-  <div id="brush-cfg">
-    <div class="sr"><label>Size</label><input type="range" id="b-size" min="1" max="40" value="5"><span class="v" id="bs-v">5</span></div>
-    <div class="sr"><label>Soft</label><input type="range" id="b-opa" min="10" max="100" value="100"><span class="v" id="bo-v">100</span></div>
-  </div>
-  <div id="grad-cfg">
-    <div class="chip-row">
-      <button class="sbtn active" data-gt="linear">Linear</button>
-      <button class="sbtn" data-gt="radial">Radial</button>
-    </div>
-    <div id="grad-preview" aria-label="Gradient preview"></div>
-    <div class="grad-colors">
-      <button type="button" class="gc active" id="gc1" aria-label="Start color"></button>
-      <button type="button" class="grad-swap" id="grad-swap" title="Swap colors" aria-label="Swap gradient colors">⇄</button>
-      <button type="button" class="gc" id="gc2" aria-label="End color"></button>
-    </div>
-    <div class="sr"><label>°</label><input type="range" id="grad-angle" min="0" max="360" value="90"><span class="v" id="ga-v">90</span></div>
-  </div>
+  <div class="pgrid" id="pat-grid"></div>
 </div>
 
-<div id="sidebar-overlay"></div>
-<aside id="sidebar" class="float-panel studio-tray" role="complementary" aria-label="Studio">
-  <div class="st">Patterns</div>
-  <div class="pgrid" id="pat-grid"></div>
-  <div class="st">Export</div>
+<div id="export-pop" class="float-panel header-pop export-pop" hidden role="dialog" aria-label="Export">
+  <div class="panel-head">
+    <span>Export</span>
+    <span class="sub">Download, keep progress, or share a coloring.</span>
+  </div>
   <button class="xbtn" id="x-png">Save as PNG</button>
   <button class="xbtn sec" id="x-svg">Save as SVG</button>
   <button class="xbtn sec" id="x-save">Save Progress</button>
   <button class="xbtn sec" id="x-load">Load Progress</button>
   <button class="xbtn sec" id="x-share-img">Share Image</button>
   <button class="xbtn sec" id="x-share-url">Share Link</button>
+</div>
+
+<div id="save-pop" class="float-panel header-pop save-pop" hidden role="dialog" aria-label="Save">
+  <div class="panel-head">
+    <span>Save</span>
+    <span class="sub">Keep this page in My Gallery.</span>
+  </div>
+  <button class="xbtn" id="save-gallery">Save to Gallery</button>
   <div class="st">My Gallery</div>
   <div id="gallery-grid"></div>
-  <button class="xbtn sec" id="save-gallery">Save to Gallery</button>
-  <div class="st">Options</div>
+  <p class="gallery-empty" id="gallery-empty">Saved pages appear here after you tap Save to Gallery.</p>
+</div>
+
+<div id="history-pop" class="float-panel header-pop history-panel" hidden role="dialog" aria-label="History">
+  <div class="panel-head">
+    <span>History</span>
+    <span class="sub" id="history-sub">Each fill, stroke, or clear becomes a step here.</span>
+  </div>
+  <div class="history-list" id="history-list" role="listbox" aria-label="History"></div>
+</div>
+
+<div id="settings-pop" class="float-panel header-pop settings-pop" hidden role="dialog" aria-label="Settings">
   <div class="opt-list" role="group" aria-label="Options">
     <div class="opt-row">
       <span class="opt-label" id="stay-lines-label">Stay in lines</span>
@@ -105,16 +122,19 @@
       <span class="v" id="vol-v">42</span>
     </div>
   </div>
-</aside>
+</div>
 
 <aside id="color-dock" class="float-panel palette-bar" role="complementary" aria-label="Color bar">
+  <button type="button" id="tool-btn" class="tool-btn" title="Tools" aria-label="Choose drawing tool" aria-haspopup="dialog" aria-expanded="false" aria-controls="tool-flyout">
+    <span id="tool-btn-icon"></span>
+  </button>
   <div class="swatches" id="swatch-row" role="listbox" aria-label="Pigments">
     <div id="col-grid"></div>
-    <label class="swatch custom" id="wheel-toggle" title="Custom pigment" aria-label="Open color wheel">
-      <input type="color" id="color-native" value="#7a3b8f" aria-label="Custom pigment">
-    </label>
-    <button type="button" id="themes-toggle" title="Themes" aria-label="Choose color theme" aria-haspopup="true">Themes</button>
   </div>
+  <label class="swatch custom" id="wheel-toggle" title="Custom pigment" aria-label="Open color wheel">
+    <input type="color" id="color-native" value="#7a3b8f" aria-label="Custom pigment">
+  </label>
+  <button type="button" id="themes-toggle" title="Themes" aria-label="Choose color theme" aria-haspopup="true">Themes</button>
   <div class="well" title="Selected color">
     <span id="color-name" class="name">Hansa Yellow</span>
     <span id="color-swatch" hidden></span>
@@ -122,6 +142,66 @@
   </div>
   <div id="themes-pop" class="themes-pop" hidden></div>
 </aside>
+
+<div id="tool-flyout" class="float-panel tool-flyout" hidden role="dialog" aria-label="Drawing tools">
+  <div class="tool-pick-row" role="listbox" aria-label="Tools">
+    <button type="button" class="tool-pick active" data-tool="fill" title="Fill (F)" aria-label="Fill tool">
+      <span class="tool-pick-icon" data-icon="fill"></span>
+      <span>Fill</span>
+    </button>
+    <button type="button" class="tool-pick" data-tool="pen" title="Pen (B)" aria-label="Pen tool">
+      <span class="tool-pick-icon" data-icon="pen"></span>
+      <span>Pen</span>
+    </button>
+    <button type="button" class="tool-pick" data-tool="pencil" title="Pencil (P)" aria-label="Pencil tool">
+      <span class="tool-pick-icon" data-icon="pencil"></span>
+      <span>Pencil</span>
+    </button>
+    <button type="button" class="tool-pick" data-tool="watercolor" title="Watercolor (W)" aria-label="Watercolor tool">
+      <span class="tool-pick-icon" data-icon="watercolor"></span>
+      <span>Watercolor</span>
+    </button>
+    <button type="button" class="tool-pick" data-tool="eraser" title="Eraser (E)" aria-label="Eraser tool">
+      <span class="tool-pick-icon" data-icon="eraser"></span>
+      <span>Eraser</span>
+    </button>
+  </div>
+  <div id="mode-tray">
+    <div id="fill-cfg">
+      <div class="chip-row">
+        <button class="sbtn active" data-fill="solid">Solid</button>
+        <button class="sbtn" data-fill="sketch">Sketch</button>
+        <button class="sbtn" data-fill="crayon">Crayon</button>
+        <button class="sbtn" data-fill="gradient">Gradient</button>
+      </div>
+    </div>
+    <div id="draw-cfg">
+      <div class="sr" id="pencil-size-row"><label>Size</label><input type="range" id="p-size" min="2" max="36" value="12"><span class="v" id="ps-v">12</span></div>
+      <div class="sr" id="water-size-row"><label>Size</label><input type="range" id="w-size" min="4" max="48" value="18"><span class="v" id="ws-v">18</span></div>
+    </div>
+    <div id="pencil-cfg" hidden></div>
+    <div id="brush-cfg">
+      <div class="sr"><label>Size</label><input type="range" id="b-size" min="1" max="40" value="5"><span class="v" id="bs-v">5</span></div>
+      <div class="sr"><label>Soft</label><input type="range" id="b-opa" min="10" max="100" value="100"><span class="v" id="bo-v">100</span></div>
+    </div>
+    <div id="eraser-cfg">
+      <p class="tool-note">Tap a fill or stroke to erase it.</p>
+    </div>
+    <div id="grad-cfg">
+      <div class="chip-row">
+        <button class="sbtn active" data-gt="linear">Linear</button>
+        <button class="sbtn" data-gt="radial">Radial</button>
+      </div>
+      <div id="grad-preview" aria-label="Gradient preview"></div>
+      <div class="grad-colors">
+        <button type="button" class="gc active" id="gc1" aria-label="Start color"></button>
+        <button type="button" class="grad-swap" id="grad-swap" title="Swap colors" aria-label="Swap gradient colors">⇄</button>
+        <button type="button" class="gc" id="gc2" aria-label="End color"></button>
+      </div>
+      <div class="sr"><label>°</label><input type="range" id="grad-angle" min="0" max="360" value="90"><span class="v" id="ga-v">90</span></div>
+    </div>
+  </div>
+</div>
 
 <div id="toast" aria-live="polite"></div>
 <div id="snd-grid" hidden></div>

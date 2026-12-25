@@ -2,7 +2,7 @@ import paper from 'paper';
 import { S } from './state.js';
 import { layers, updZoomUI, zoomToFit, clientToProject, applyPinch } from './canvas.js';
 import { pushUndo, doUndo, doRedo, BrushCmd, RegionPaintCmd, RemoveItemCmd } from './undo.js';
-import { toast, updateColorUI, setTool } from './ui.js';
+import { toast, updateColorUI, setTool, closeChrome, chromeOpen } from './ui.js';
 import { rememberColor, isSamplingColor, finishColorSample, sampleCanvasColor, applySampledHex } from './color-picker.js';
 import { paperColorToHex } from './color-utils.js';
 import {
@@ -87,7 +87,8 @@ function paintRegion(item, newFill, makeOverlay) {
   var overlay = makeOverlay ? makeOverlay() : null;
   if (overlay && overlay.parent !== item.parent) item.parent.insertChild(item.index + 1, overlay);
   var storedFill = newFill.clone ? newFill.clone() : newFill;
-  pushUndo(new RegionPaintCmd(item, oldFill, storedFill, oldOverlays, overlay, item.parent));
+  var erased = !!(newFill && newFill.red > 0.99 && newFill.green > 0.99 && newFill.blue > 0.99 && !newFill.gradient);
+  pushUndo(new RegionPaintCmd(item, oldFill, storedFill, oldOverlays, overlay, item.parent, erased ? 'Erase' : 'Fill', erased ? 'eraser' : 'fill'));
 }
 
 function gradientEndpoints(item, from, to) {
@@ -197,6 +198,11 @@ export function setupTools(cvs) {
     }
 
     if (!isDrawPointer(ev)) return;
+    if (chromeOpen()) {
+      closeChrome();
+      ev.preventDefault();
+      return;
+    }
     drawingId = ev.pointerId;
     var pt = clientToProject(cvs, ev.clientX, ev.clientY);
     handleDown(pt);
@@ -345,7 +351,7 @@ export function setupTools(cvs) {
         S.brushPath.add(S.brushPath.firstSegment.point.add(new paper.Point(0.01, 0)));
       }
       S.brushPath.simplify(2.5);
-      pushUndo(new BrushCmd(S.brushPath, layers.brushLayer));
+      pushUndo(new BrushCmd(S.brushPath, layers.brushLayer, 'Pen', 'pen'));
       rememberColor(paperColorToHex(S.color));
       S.brushPath = null;
     } else if (S.tool === 'pen' && S.penClip) {
@@ -353,12 +359,12 @@ export function setupTools(cvs) {
         S.penClip.path.add(S.penClip.path.firstSegment.point.add(new paper.Point(0.01, 0)));
       }
       S.penClip.path.simplify(2.5);
-      pushUndo(new BrushCmd(S.penClip.group, layers.brushLayer));
+      pushUndo(new BrushCmd(S.penClip.group, layers.brushLayer, 'Pen', 'pen'));
       rememberColor(paperColorToHex(S.color));
       S.penClip = null;
     } else if (S.pencilStroke) {
       var raster = finishPencilStroke(S.pencilStroke);
-      if (raster) pushUndo(new BrushCmd(raster, raster.parent || layers.brushLayer));
+      if (raster) pushUndo(new BrushCmd(raster, raster.parent || layers.brushLayer, S.tool === 'watercolor' ? 'Watercolor' : 'Pencil', S.tool === 'watercolor' ? 'watercolor' : 'pencil'));
       rememberColor(paperColorToHex(S.color));
       S.pencilStroke = null;
     } else if (S.tool === 'fill' && S.fillStyle === 'gradient' && S.gradItem) {

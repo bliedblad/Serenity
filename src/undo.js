@@ -1,3 +1,5 @@
+import { historyIcon } from './icons.js';
+
 export const undo = [];
 export const redo = [];
 const MAX_UNDO = 50;
@@ -25,19 +27,79 @@ export function doRedo() {
   updUndoUI();
 }
 
+export function jumpToHistory(index) {
+  var target = Math.max(0, Math.min(index, undo.length + redo.length));
+  while (undo.length > target) doUndo();
+  while (undo.length < target) doRedo();
+}
+
+function setActionEnabled(id, on) {
+  var el = document.getElementById(id);
+  if (!el) return;
+  el.disabled = !on;
+  el.style.opacity = '';
+}
+
+export function renderHistory() {
+  var list = document.getElementById('history-list');
+  var sub = document.getElementById('history-sub');
+  if (!list) return;
+  var applied = undo.length;
+  var total = undo.length + redo.length;
+  if (sub) {
+    sub.textContent = total
+      ? applied + ' of ' + total + ' steps applied. Click a step to go back or forward to it.'
+      : 'Each fill, stroke, or clear becomes a step here.';
+  }
+  list.innerHTML = '';
+  var rows = [];
+  undo.forEach(function (cmd, i) { rows.push({ cmd: cmd, i: i + 1, undone: false }); });
+  redo.slice().reverse().forEach(function (cmd, i) {
+    rows.push({ cmd: cmd, i: applied + i + 1, undone: true });
+  });
+  rows.reverse().forEach(function (row) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.setAttribute('role', 'option');
+    b.setAttribute('aria-selected', row.i === applied ? 'true' : 'false');
+    b.className = row.i === applied ? 'on' : row.undone ? 'undone' : '';
+    b.title = row.undone ? 'Redo up to here' : row.i === applied ? 'Current state' : 'Undo back to here';
+    b.innerHTML = historyIcon(row.cmd.kind || 'fill') + '<span>' + (row.cmd.label || 'Step') + '</span>';
+    b.onclick = function () { jumpToHistory(row.i); };
+    list.appendChild(b);
+  });
+  var base = document.createElement('button');
+  base.type = 'button';
+  base.setAttribute('role', 'option');
+  base.setAttribute('aria-selected', applied === 0 ? 'true' : 'false');
+  base.className = applied === 0 ? 'on' : '';
+  base.title = 'Before the first step';
+  base.innerHTML = historyIcon('paper') + '<span>Blank pattern</span>';
+  base.onclick = function () { jumpToHistory(0); };
+  list.appendChild(base);
+}
+
 export function updUndoUI() {
-  document.getElementById('undo-btn').style.opacity = undo.length ? 1 : 0.4;
-  document.getElementById('redo-btn').style.opacity = redo.length ? 1 : 0.4;
+  setActionEnabled('undo-btn', undo.length > 0);
+  setActionEnabled('redo-btn', redo.length > 0);
+  renderHistory();
 }
 
 export class FillCmd {
-  constructor(item, oldC, newC) { this.item = item; this.old = oldC; this.new_ = newC; }
+  constructor(item, oldC, newC) {
+    this.item = item; this.old = oldC; this.new_ = newC;
+    this.label = 'Fill'; this.kind = 'fill';
+  }
   undo() { this.item.fillColor = this.old; }
   redo() { this.item.fillColor = this.new_; }
 }
 
 export class BrushCmd {
-  constructor(path, layer) { this.p = path; this.layer = layer; this.removed = false; }
+  constructor(path, layer, label, kind) {
+    this.p = path; this.layer = layer; this.removed = false;
+    this.label = label || 'Stroke';
+    this.kind = kind || 'pen';
+  }
   undo() { this.p.remove(); this.removed = true; }
   redo() { this.layer.addChild(this.p); this.removed = false; }
 }
@@ -47,6 +109,8 @@ export class RemoveItemCmd {
     this.item = item;
     this.layer = layer;
     this.index = index;
+    this.label = 'Erase';
+    this.kind = 'eraser';
   }
   undo() {
     if (!this.layer) return;
@@ -57,13 +121,15 @@ export class RemoveItemCmd {
 }
 
 export class RegionPaintCmd {
-  constructor(item, oldFill, newFill, oldOverlays, newOverlay, layer) {
+  constructor(item, oldFill, newFill, oldOverlays, newOverlay, layer, label, kind) {
     this.item = item;
     this.oldFill = oldFill;
     this.newFill = newFill;
     this.oldOverlays = oldOverlays || [];
     this.newOverlay = newOverlay || null;
     this.layer = layer;
+    this.label = label || 'Fill';
+    this.kind = kind || 'fill';
   }
   undo() {
     this.item.fillColor = this.oldFill;
@@ -76,5 +142,32 @@ export class RegionPaintCmd {
     this.item.fillColor = this.newFill;
     this.oldOverlays.forEach(function (ov) { ov.remove(); });
     if (this.newOverlay) this.layer.insertChild(this.item.index + 1, this.newOverlay);
+  }
+}
+
+export class ClearCmd {
+  constructor(fills, extras) {
+    this.fills = fills;
+    this.extras = extras;
+    this.label = 'Clear';
+    this.kind = 'clear';
+  }
+  undo() {
+    this.fills.forEach(function (entry) {
+      entry.item.fillColor = entry.fill;
+    });
+    this.extras.forEach(function (entry) {
+      if (!entry.layer) return;
+      var idx = Math.max(0, Math.min(entry.index, entry.layer.children.length));
+      entry.layer.insertChild(idx, entry.item);
+    });
+  }
+  redo() {
+    this.fills.forEach(function (entry) {
+      entry.item.fillColor = 'white';
+    });
+    this.extras.forEach(function (entry) {
+      entry.item.remove();
+    });
   }
 }

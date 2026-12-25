@@ -1,0 +1,290 @@
+import puppeteer from 'puppeteer';
+import fs from 'fs';
+
+const URL = process.env.STILLNESS_URL || 'http://127.0.0.1:4173/Stillness/';
+const ART = '/opt/cursor/artifacts';
+fs.mkdirSync(ART, { recursive: true });
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function assert(cond, msg) {
+  if (!cond) throw new Error(msg);
+}
+
+async function layout(page) {
+  return page.evaluate(() => {
+    const header = document.getElementById('toolbar');
+    const dock = document.getElementById('color-dock');
+    const toolBtn = document.getElementById('tool-btn');
+    const swatches = [...document.querySelectorAll('#col-grid .swatch')];
+    const picker = document.getElementById('color-native');
+    const themes = document.getElementById('themes-toggle');
+    const hr = header.getBoundingClientRect();
+    const dr = dock.getBoundingClientRect();
+    const overflowX = document.documentElement.scrollWidth > window.innerWidth + 1
+      || document.body.scrollWidth > window.innerWidth + 1;
+    const clipped = [toolBtn, picker, themes, ...swatches].some((el) => {
+      const r = el.getBoundingClientRect();
+      return r.left < -1 || r.right > window.innerWidth + 1 || r.width < 8 || r.height < 8;
+    });
+    return {
+      headerTools: [...document.querySelectorAll('#toolbar [data-tool]')].map((b) => b.dataset.tool),
+      headerWidth: hr.width,
+      dockWidth: dr.width,
+      dockLeft: dr.left,
+      dockBottom: window.innerHeight - dr.bottom,
+      viewport: { w: window.innerWidth, h: window.innerHeight },
+      swatchCount: swatches.length,
+      hasPicker: !!picker,
+      hasThemes: !!themes,
+      toolBtnLeft: toolBtn.getBoundingClientRect().left,
+      firstSwatchLeft: swatches[0] ? swatches[0].getBoundingClientRect().left : 0,
+      overflowX,
+      clipped,
+      hamburger: !!document.getElementById('hamburger-btn'),
+      sidebar: !!document.getElementById('sidebar'),
+      actions: ['patterns-btn', 'undo-btn', 'redo-btn', 'history-btn', 'clear-btn', 'export-btn', 'save-btn', 'settings-btn'].every((id) => !!document.getElementById(id)),
+      headerOrder: [...document.querySelectorAll('#toolbar .header-actions .act')].map((b) => b.id).join(),
+      patternsIcon: !!document.querySelector('#patterns-btn img[src*="apple-touch-icon"]'),
+      stayInSettings: !!document.querySelector('#settings-pop #stay-lines'),
+      headerOverflow: (() => {
+        const header = document.getElementById('toolbar');
+        return header.scrollWidth > header.clientWidth + 1;
+      })()
+    };
+  });
+}
+
+async function openFlyout(page) {
+  const hidden = await page.$eval('#tool-flyout', (el) => el.hidden);
+  if (hidden) await page.click('#tool-btn');
+  await page.waitForSelector('#tool-flyout:not([hidden])');
+}
+
+async function pickTool(page, tool) {
+  await openFlyout(page);
+  await page.click('#tool-flyout [data-tool="' + tool + '"]');
+  await sleep(80);
+}
+
+async function clickCanvasCenter(page) {
+  const box = await page.$eval('#canvas', (c) => {
+    const r = c.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  });
+  await page.mouse.click(box.x, box.y);
+}
+
+async function sampleCenter(page) {
+  return page.evaluate(() => {
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const x = Math.round(canvas.width / 2);
+    const y = Math.round(canvas.height / 2);
+    const p = ctx.getImageData(x, y, 1, 1).data;
+    return { r: p[0], g: p[1], b: p[2] };
+  });
+}
+
+async function runViewport(browser, name, viewport) {
+  const page = await browser.newPage();
+  await page.setViewport(viewport);
+  await page.goto(URL, { waitUntil: 'networkidle0' });
+  await sleep(400);
+
+  const ui = await layout(page);
+  assert(ui.headerTools.length === 0, name + ' drawing tools still in header: ' + ui.headerTools.join());
+  assert(Math.abs(ui.dockWidth - ui.viewport.w) < 2, name + ' bottom bar is not full width: ' + JSON.stringify(ui));
+  assert(ui.dockLeft <= 1, name + ' bottom bar is not flush left');
+  assert(ui.swatchCount === 15, name + ' expected 15 swatches, got ' + ui.swatchCount);
+  assert(ui.hasPicker && ui.hasThemes, name + ' missing picker or Themes');
+  assert(ui.toolBtnLeft < ui.firstSwatchLeft, name + ' tool button is not left of colors');
+  const swatchFit = await page.evaluate(() => {
+    const tool = document.getElementById('tool-btn').getBoundingClientRect();
+    const picker = document.getElementById('wheel-toggle').getBoundingClientRect();
+    return [...document.querySelectorAll('#col-grid .swatch')].every((el) => {
+      const r = el.getBoundingClientRect();
+      return r.left >= tool.right - 1 && r.right <= picker.left + 1 && r.width >= 20;
+    });
+  });
+  assert(swatchFit, name + ' pigment swatches overlap the tool button or picker');
+  assert(!ui.overflowX, name + ' horizontal overflow');
+  assert(!ui.clipped, name + ' bottom bar controls clipped');
+  assert(!ui.hamburger && !ui.sidebar, name + ' hamburger or drawer still present');
+  assert(ui.actions, name + ' missing header actions');
+  assert(ui.headerOrder === 'patterns-btn,undo-btn,redo-btn,history-btn,clear-btn,export-btn,save-btn,settings-btn', name + ' header order: ' + ui.headerOrder);
+  assert(ui.patternsIcon, name + ' Patterns button missing app icon');
+  assert(!ui.headerOverflow, name + ' header overflowed');
+  assert(ui.stayInSettings, name + ' Stay in lines missing from Settings');
+
+  await page.screenshot({ path: ART + '/toolbar-' + name + '.png' });
+
+  await openFlyout(page);
+  const fly = await page.evaluate(() => {
+    const flyout = document.getElementById('tool-flyout');
+    const btn = document.getElementById('tool-btn').getBoundingClientRect();
+    const fr = flyout.getBoundingClientRect();
+    return {
+      hidden: flyout.hidden,
+      above: fr.bottom <= btn.top + 2,
+      tools: [...flyout.querySelectorAll('[data-tool]')].map((b) => b.dataset.tool),
+      fillVisible: getComputedStyle(document.getElementById('fill-cfg')).display !== 'none'
+    };
+  });
+  assert(!fly.hidden, name + ' fly-out did not open');
+  assert(fly.above, name + ' fly-out is not anchored above the tool button');
+  assert(fly.tools.join() === 'fill,pen,pencil,watercolor,eraser', name + ' fly-out tools: ' + fly.tools.join());
+  assert(fly.fillVisible, name + ' Fill options missing in fly-out');
+  await page.screenshot({ path: ART + '/toolbar-' + name + '-flyout.png' });
+
+  for (const tool of ['fill', 'pen', 'pencil', 'watercolor', 'eraser']) {
+    await pickTool(page, tool);
+    const state = await page.evaluate((tool) => {
+      const icon = document.getElementById('tool-btn-icon').innerHTML;
+      const fill = getComputedStyle(document.getElementById('fill-cfg')).display !== 'none';
+      const pen = getComputedStyle(document.getElementById('brush-cfg')).display !== 'none';
+      const draw = getComputedStyle(document.getElementById('draw-cfg')).display !== 'none';
+      const eraser = getComputedStyle(document.getElementById('eraser-cfg')).display !== 'none';
+      return { icon, fill, pen, draw, eraser, active: document.querySelector('#tool-flyout [data-tool="' + tool + '"]').classList.contains('active') };
+    }, tool);
+    assert(state.icon.includes('<svg'), name + ' tool button missing icon for ' + tool);
+    assert(state.active, name + ' fly-out did not highlight ' + tool);
+    if (tool === 'fill') assert(state.fill, name + ' Fill options missing');
+    if (tool === 'pen') assert(state.pen, name + ' Pen options missing');
+    if (tool === 'pencil' || tool === 'watercolor') assert(state.draw, name + ' ' + tool + ' size missing');
+    if (tool === 'eraser') assert(state.eraser, name + ' Eraser options missing');
+  }
+
+  await pickTool(page, 'fill');
+  await page.click('[data-fill="gradient"]');
+  const grad = await page.$eval('#grad-cfg', (el) => getComputedStyle(el).display !== 'none');
+  assert(grad, name + ' Gradient stops missing');
+  await page.click('[data-fill="solid"]');
+  await page.click('[data-fill="sketch"]');
+  await page.click('[data-fill="crayon"]');
+  await page.click('[data-fill="solid"]');
+
+  await clickCanvasCenter(page);
+  await sleep(200);
+  const flyHidden = await page.$eval('#tool-flyout', (el) => el.hidden);
+  assert(flyHidden, name + ' fly-out stayed open after drawing');
+  await clickCanvasCenter(page);
+  await sleep(200);
+
+  const afterFill = await sampleCenter(page);
+  await page.click('#undo-btn');
+  await sleep(120);
+  const afterUndo = await sampleCenter(page);
+  await page.click('#redo-btn');
+  await sleep(120);
+  const afterRedo = await sampleCenter(page);
+  const changed = (a, b) => Math.abs(a.r - b.r) + Math.abs(a.g - b.g) + Math.abs(a.b - b.b) > 20;
+  assert(changed(afterFill, afterUndo), name + ' Undo did not restore the fill');
+  assert(changed(afterUndo, afterRedo), name + ' Redo did not reapply the fill');
+
+  await page.click('#history-btn');
+  await page.waitForSelector('#history-pop:not([hidden])');
+  const histCount = await page.$$eval('#history-list button', (els) => els.length);
+  assert(histCount >= 2, name + ' History list too short: ' + histCount);
+  await page.screenshot({ path: ART + '/toolbar-' + name + '-history.png' });
+  await page.$$eval('#history-list button', (els) => els[els.length - 1].click());
+  await sleep(120);
+  const afterJump = await sampleCenter(page);
+  assert(changed(afterRedo, afterJump), name + ' History jump did not restore blank pattern');
+  await page.keyboard.press('Escape');
+  await sleep(80);
+
+  await clickCanvasCenter(page);
+  await sleep(150);
+  await page.click('#clear-btn');
+  const sure = await page.$eval('#clear-btn span', (el) => el.textContent);
+  assert(sure === 'Sure?', name + ' Clear did not arm confirmation');
+  await page.click('#clear-btn');
+  await sleep(150);
+  const afterClear = await sampleCenter(page);
+  assert(changed(afterFill, afterClear) || (afterClear.r > 230 && afterClear.g > 230 && afterClear.b > 220), name + ' Clear did not reset the fill');
+  await page.click('#undo-btn');
+  await sleep(150);
+  const afterUndoClear = await sampleCenter(page);
+  assert(changed(afterClear, afterUndoClear), name + ' Undo did not restore Clear');
+
+  await page.click('#settings-btn');
+  await page.waitForSelector('#settings-pop:not([hidden])');
+  await page.screenshot({ path: ART + '/toolbar-' + name + '-settings.png' });
+  const stayBefore = await page.$eval('#stay-lines', (el) => el.getAttribute('aria-checked'));
+  await page.click('#stay-lines');
+  const stayAfter = await page.$eval('#stay-lines', (el) => el.getAttribute('aria-checked'));
+  assert(stayBefore !== stayAfter, name + ' Stay in lines did not toggle');
+  await page.click('#stay-lines');
+  await page.click('#stylus-only');
+  const stylus = await page.$eval('#stylus-only', (el) => el.getAttribute('aria-checked'));
+  assert(stylus === 'true', name + ' Stylus only did not toggle');
+  await page.click('#stylus-only');
+  await page.$eval('#vol', (el) => { el.value = '70'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+  const vol = await page.$eval('#vol-v', (el) => el.textContent);
+  assert(vol === '70', name + ' Volume did not update');
+  const musicLabel = await page.$eval('#music-label', (el) => el.textContent.trim());
+  assert(musicLabel === 'Music', name + ' Music label is ' + musicLabel);
+
+  await page.keyboard.press('Escape');
+  await page.click('#patterns-btn');
+  await page.waitForSelector('#patterns-pop:not([hidden])');
+  const patternCount = await page.$$eval('#pat-grid .pbtn', (els) => els.length);
+  assert(patternCount === 13, name + ' expected 13 patterns, got ' + patternCount);
+  await page.screenshot({ path: ART + '/toolbar-' + name + '-patterns.png' });
+  await page.$$eval('#pat-grid .pbtn', (els) => els[1].click());
+  await sleep(200);
+  const floralActive = await page.$eval('#pat-grid .pbtn:nth-child(2)', (el) => el.classList.contains('active'));
+  assert(floralActive, name + ' Patterns did not switch to Floral');
+
+  await page.click('#export-btn');
+  await page.waitForSelector('#export-pop:not([hidden])');
+  const exportLabels = await page.$$eval('#export-pop .xbtn', (els) => els.map((el) => el.textContent.trim()));
+  assert(exportLabels.join('|') === 'Save as PNG|Save as SVG|Save Progress|Load Progress|Share Image|Share Link', name + ' export options: ' + exportLabels.join('|'));
+  const exportHasGallery = await page.$('#export-pop #gallery-grid');
+  assert(!exportHasGallery, name + ' Export still contains My Gallery');
+  await page.screenshot({ path: ART + '/toolbar-' + name + '-export.png' });
+  await page.keyboard.press('Escape');
+
+  await page.evaluate(() => localStorage.removeItem('stillness-gallery'));
+  await page.click('#save-btn');
+  await page.waitForSelector('#save-pop:not([hidden])');
+  const saveUi = await page.evaluate(() => ({
+    action: document.getElementById('save-gallery') && document.getElementById('save-gallery').textContent.trim(),
+    gallery: !!document.querySelector('#save-pop #gallery-grid'),
+    empty: document.getElementById('gallery-empty') && !document.getElementById('gallery-empty').hidden
+  }));
+  assert(saveUi.action === 'Save to Gallery', name + ' Save popover missing Save to Gallery');
+  assert(saveUi.gallery, name + ' Save popover missing My Gallery');
+  await page.screenshot({ path: ART + '/toolbar-' + name + '-save.png' });
+  await page.click('#save-gallery');
+  await sleep(200);
+  const galleryCount = await page.evaluate(() => JSON.parse(localStorage.getItem('stillness-gallery') || '[]').length);
+  assert(galleryCount >= 1, name + ' Save to Gallery did not store a gallery item');
+  const thumbs = await page.$$eval('#save-pop #gallery-grid .gallery-item', (els) => els.length);
+  assert(thumbs >= 1, name + ' saved gallery item is not visible');
+  await page.click('#save-pop .gallery-thumb');
+  await sleep(150);
+  await page.click('#save-btn');
+  await page.waitForSelector('#save-pop:not([hidden])');
+  await page.click('#save-pop .gallery-del');
+  await sleep(80);
+  const afterDelete = await page.evaluate(() => JSON.parse(localStorage.getItem('stillness-gallery') || '[]').length);
+  assert(afterDelete === 0, name + ' gallery delete failed');
+
+  await page.close();
+  return ui;
+}
+
+const browser = await puppeteer.launch({
+  headless: 'new',
+  args: ['--no-sandbox', '--disable-gpu']
+});
+
+try {
+  await runViewport(browser, 'desktop', { width: 1280, height: 800, deviceScaleFactor: 1 });
+  await runViewport(browser, 'ipad-landscape', { width: 1024, height: 768, deviceScaleFactor: 1 });
+  await runViewport(browser, 'ipad-portrait', { width: 768, height: 1024, deviceScaleFactor: 1, isPortrait: true });
+  console.log('toolbar verification passed');
+} finally {
+  await browser.close();
+}
