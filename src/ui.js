@@ -1,5 +1,5 @@
 import paper from 'paper';
-import { S, PAT_NAMES } from './state.js';
+import { S, PAT_NAMES, colorNameForHex } from './state.js';
 import { layers, zoomToFit, rebuildOutlines } from './canvas.js';
 import { undo, redo, updUndoUI, ClearCmd, pushUndo } from './undo.js';
 import { generators } from './patterns/index.js';
@@ -23,7 +23,7 @@ function syncSwitch(el, on) {
   el.setAttribute('aria-pressed', on ? 'true' : 'false');
 }
 
-export function toast(msg, action) {
+export function toast(msg, action, duration) {
   var t = document.getElementById('toast');
   t.innerHTML = '';
   var text = document.createElement('span');
@@ -46,20 +46,67 @@ export function toast(msg, action) {
   }
   t.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(function () { t.classList.remove('show'); }, action ? 3200 : 1500);
+  toastTimer = setTimeout(function () { t.classList.remove('show'); }, action ? 3200 : (duration || 1500));
+}
+
+export function fillFlyoutOpen() {
+  var fly = document.getElementById('tool-flyout');
+  return !!(fly && !fly.hidden);
+}
+
+export function fillUsesGradient() {
+  return paperColorToHex(S.gc1) !== paperColorToHex(S.gc2);
+}
+
+function activePickerColor() {
+  if (S.tool === 'fill' && S.gcSel === 1) return S.gc1;
+  if (S.tool === 'fill' && S.gcSel === 2) return S.gc2;
+  return S.color;
+}
+
+function updateGradHint() {
+  var hint = document.getElementById('grad-hint');
+  if (!hint) return;
+  if (S.gcSel === 1) hint.textContent = 'Pick a color for Start';
+  else if (S.gcSel === 2) hint.textContent = 'Pick a color for End';
+  else hint.textContent = 'Tap Start or End, then pick a color.';
+}
+
+export function disarmGradientStops() {
+  S.gcSel = 0;
+  var gc1 = document.getElementById('gc1');
+  var gc2 = document.getElementById('gc2');
+  if (gc1) {
+    gc1.classList.remove('active');
+    gc1.setAttribute('aria-pressed', 'false');
+  }
+  if (gc2) {
+    gc2.classList.remove('active');
+    gc2.setAttribute('aria-pressed', 'false');
+  }
+  updateGradHint();
 }
 
 export function updateColorUI() {
-  var css = paperColorToHex(S.color);
+  var css = paperColorToHex(activePickerColor());
   document.querySelectorAll('.cs').forEach(function (el) {
     el.classList.toggle('active', (el.dataset.c || '').toLowerCase() === css);
   });
   var gc1 = document.getElementById('gc1');
   var gc2 = document.getElementById('gc2');
-  if (gc1) gc1.style.background = paperColorToHex(S.gc1);
-  if (gc2) gc2.style.background = paperColorToHex(S.gc2);
+  if (gc1) {
+    gc1.style.background = paperColorToHex(S.gc1);
+    gc1.classList.toggle('active', S.gcSel === 1);
+    gc1.setAttribute('aria-pressed', S.gcSel === 1 ? 'true' : 'false');
+  }
+  if (gc2) {
+    gc2.style.background = paperColorToHex(S.gc2);
+    gc2.classList.toggle('active', S.gcSel === 2);
+    gc2.setAttribute('aria-pressed', S.gcSel === 2 ? 'true' : 'false');
+  }
   updateGradPreview();
-  applyExternalColor(S.tool === 'fill' && S.fillStyle === 'gradient' ? (S.gcSel === 1 ? S.gc1 : S.gc2) : S.color);
+  updateGradHint();
+  applyExternalColor(activePickerColor());
   syncPickerUI(true);
 }
 
@@ -75,16 +122,25 @@ function updateGradPreview() {
   }
 }
 
+function showSelectedColor(hex) {
+  var name = colorNameForHex(hex);
+  toast(name === 'Custom' ? hex : name, null, 1800);
+}
+
 function applyPickedHex(hex) {
   var color = new paper.Color(hex);
-  if (S.tool === 'fill' && S.fillStyle === 'gradient') {
-    if (S.gcSel === 1) S.gc1 = color.clone();
-    else S.gc2 = color.clone();
-    S.color = color.clone();
+  S.color = color.clone();
+  var armed = S.tool === 'fill' && fillFlyoutOpen() && (S.gcSel === 1 || S.gcSel === 2);
+  if (armed && S.gcSel === 1) {
+    S.gc1 = color.clone();
+  } else if (armed && S.gcSel === 2) {
+    S.gc2 = color.clone();
   } else {
-    S.color = color;
+    S.gc1 = color.clone();
+    S.gc2 = color.clone();
   }
   updateColorUI();
+  showSelectedColor(hex);
 }
 
 var TOOL_LABELS = { fill: 'Fill', pen: 'Pen', pencil: 'Pencil', watercolor: 'Watercolor', eraser: 'Eraser' };
@@ -116,6 +172,19 @@ export function closeToolFlyout() {
   }, 160);
   if (btn) btn.classList.remove('on');
   setExpanded('tool-btn', false);
+  disarmGradientStops();
+}
+
+function placeToolFlyout() {
+  var fly = document.getElementById('tool-flyout');
+  var btn = document.getElementById('tool-btn');
+  if (!fly || !btn) return;
+  var br = btn.getBoundingClientRect();
+  var width = fly.offsetWidth || 280;
+  var left = br.left;
+  left = Math.max(12, Math.min(left, window.innerWidth - width - 12));
+  fly.style.left = left + 'px';
+  fly.style.right = 'auto';
 }
 
 export function openToolFlyout() {
@@ -128,6 +197,9 @@ export function openToolFlyout() {
   fly.classList.remove('closing');
   if (btn) btn.classList.add('on');
   setExpanded('tool-btn', true);
+  disarmGradientStops();
+  updateColorUI();
+  placeToolFlyout();
 }
 
 export function toggleToolFlyout() {
@@ -284,8 +356,7 @@ export function setTool(t) {
   document.getElementById('water-size-row').style.display = t === 'watercolor' ? 'flex' : 'none';
   document.getElementById('fill-cfg').style.display = t === 'fill' ? 'block' : 'none';
   document.getElementById('eraser-cfg').style.display = t === 'eraser' ? 'block' : 'none';
-  document.getElementById('grad-cfg').style.display = t === 'fill' && S.fillStyle === 'gradient' ? 'block' : 'none';
-  document.querySelectorAll('[data-fill]').forEach(function (x) { x.classList.toggle('active', x.dataset.fill === S.fillStyle); });
+  document.getElementById('grad-cfg').style.display = t === 'fill' ? 'block' : 'none';
   syncSwitch(document.getElementById('stay-lines'), S.stayInLines);
   var btnIcon = document.getElementById('tool-btn-icon');
   var btnLabel = document.getElementById('tool-btn-label');
@@ -295,8 +366,10 @@ export function setTool(t) {
   if (toolBtn) toolBtn.setAttribute('aria-label', (TOOL_LABELS[t] || t) + ' tool');
   var cvs = document.getElementById('canvas');
   cvs.style.cursor = 'crosshair';
-  if (t === 'fill' && S.fillStyle === 'gradient') {
-    S.color = (S.gcSel === 1 ? S.gc1 : S.gc2).clone();
+  if (t === 'fill') {
+    if (S.gcSel === 1) S.color = S.gc1.clone();
+    else if (S.gcSel === 2) S.color = S.gc2.clone();
+    else if (!fillUsesGradient()) S.color = S.gc1.clone();
   }
   updateColorUI();
 }
@@ -323,6 +396,8 @@ function selectGradientStop(which) {
   S.gcSel = which;
   document.getElementById('gc1').classList.toggle('active', which === 1);
   document.getElementById('gc2').classList.toggle('active', which === 2);
+  document.getElementById('gc1').setAttribute('aria-pressed', which === 1 ? 'true' : 'false');
+  document.getElementById('gc2').setAttribute('aria-pressed', which === 2 ? 'true' : 'false');
   S.color = (which === 1 ? S.gc1 : S.gc2).clone();
   updateColorUI();
 }
@@ -384,13 +459,6 @@ export function setupUI() {
   document.getElementById('p-size').oninput = function () { S.pencilSz = +this.value; document.getElementById('ps-v').textContent = this.value; };
   document.getElementById('w-size').oninput = function () { S.waterSz = +this.value; document.getElementById('ws-v').textContent = this.value; };
 
-  document.querySelectorAll('[data-fill]').forEach(function (b) {
-    b.onclick = function () {
-      S.fillStyle = b.dataset.fill;
-      setTool('fill');
-    };
-  });
-
   function setStay(on) {
     S.stayInLines = on;
     setTool(S.tool);
@@ -421,7 +489,8 @@ export function setupUI() {
   document.getElementById('gc2').onclick = function () { selectGradientStop(2); };
   document.getElementById('grad-swap').onclick = function () {
     var tmp = S.gc1; S.gc1 = S.gc2; S.gc2 = tmp;
-    S.color = (S.gcSel === 1 ? S.gc1 : S.gc2).clone();
+    if (S.gcSel === 1) S.color = S.gc1.clone();
+    else if (S.gcSel === 2) S.color = S.gc2.clone();
     updateColorUI();
   };
   document.getElementById('grad-angle').oninput = function () {
@@ -447,11 +516,16 @@ export function setupUI() {
   document.addEventListener('keydown', function (ev) {
     if (ev.key === 'Escape') closeChrome();
   });
+  window.addEventListener('resize', function () {
+    var fly = document.getElementById('tool-flyout');
+    if (fly && !fly.hidden) placeToolFlyout();
+  });
 
   document.addEventListener('pointerdown', function (ev) {
     var fly = document.getElementById('tool-flyout');
     var toolBtn = document.getElementById('tool-btn');
-    if (fly && !fly.hidden && !fly.contains(ev.target) && !(toolBtn && toolBtn.contains(ev.target))) {
+    var dock = document.getElementById('color-dock');
+    if (fly && !fly.hidden && !fly.contains(ev.target) && !(toolBtn && toolBtn.contains(ev.target)) && !(dock && dock.contains(ev.target))) {
       closeToolFlyout();
     }
     HEADER_POPS.forEach(function (entry) {

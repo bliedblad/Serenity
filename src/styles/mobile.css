@@ -7,5 +7,5 @@
   .tb{min-height:44px;padding:8px 9px;font-size:12px}
 }
 @media(max-width:900px){
-  .zoom{bottom:calc(86px + env(safe-area-inset-bottom))}
+  .zoom{bottom:calc(54px + env(safe-area-inset-bottom))}
 }

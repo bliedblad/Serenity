@@ -2,11 +2,11 @@ import paper from 'paper';
 import { S } from './state.js';
 import { layers, updZoomUI, zoomToFit, clientToProject, applyPinch } from './canvas.js';
 import { pushUndo, doUndo, doRedo, BrushCmd, RegionPaintCmd, RemoveItemCmd } from './undo.js';
-import { toast, updateColorUI, setTool, closeChrome, chromeOpen } from './ui.js';
+import { toast, updateColorUI, setTool, closeChrome, chromeOpen, fillUsesGradient } from './ui.js';
 import { rememberColor, isSamplingColor, finishColorSample, sampleCanvasColor, applySampledHex } from './color-picker.js';
 import { paperColorToHex } from './color-utils.js';
 import {
-  findRegionOverlays, createPencilFill, createCrayonFill,
+  findRegionOverlays,
   startMediaStroke, extendPencilStroke, finishPencilStroke, cancelPencilStroke
 } from './pencil.js';
 
@@ -265,17 +265,12 @@ export function setupTools(cvs) {
     if (S.tool === 'fill') {
       var item = hitFillable(pt);
       if (item) {
-        if (S.fillStyle === 'sketch') {
-          paintRegion(item, new paper.Color('white'), function () { return createPencilFill(item, S.color); });
-        } else if (S.fillStyle === 'crayon') {
-          paintRegion(item, new paper.Color('white'), function () { return createCrayonFill(item, S.color); });
-        } else if (S.fillStyle === 'gradient') {
+        if (fillUsesGradient()) {
           S.gradItem = item; S.gradPt = pt;
           return;
-        } else {
-          paintRegion(item, S.color.clone(), null);
         }
-        rememberColor(paperColorToHex(S.color));
+        paintRegion(item, S.gc1.clone(), null);
+        rememberColor(paperColorToHex(S.gc1));
       }
     } else if (S.tool === 'pen') {
       layers.brushLayer.activate();
@@ -367,7 +362,7 @@ export function setupTools(cvs) {
       if (raster) pushUndo(new BrushCmd(raster, raster.parent || layers.brushLayer, S.tool === 'watercolor' ? 'Watercolor' : 'Pencil', S.tool === 'watercolor' ? 'watercolor' : 'pencil'));
       rememberColor(paperColorToHex(S.color));
       S.pencilStroke = null;
-    } else if (S.tool === 'fill' && S.fillStyle === 'gradient' && S.gradItem) {
+    } else if (S.tool === 'fill' && fillUsesGradient() && S.gradItem) {
       var item = S.gradItem, from = S.gradPt, to = pt;
       var ends = gradientEndpoints(item, from, to);
       var newC = new paper.Color({
@@ -397,7 +392,7 @@ export function setupTools(cvs) {
     if (e.key === 'b' || e.key === 'B') setTool('pen');
     if (e.key === 'p' || e.key === 'P') setTool('pencil');
     if (e.key === 'w' || e.key === 'W') setTool('watercolor');
-    if (e.key === 'g' || e.key === 'G') { setTool('fill'); S.fillStyle = 'gradient'; setTool('fill'); }
+    if (e.key === 'g' || e.key === 'G') setTool('fill');
     if (e.key === 'e' || e.key === 'E') setTool('eraser');
     if (e.key === '0') zoomToFit();
     if (e.key === '=' || e.key === '+') { paper.view.zoom = Math.min(12, paper.view.zoom * 1.2); updZoomUI(); }

@@ -322,67 +322,6 @@ function bloomWatercolor(canvas) {
   ctx.putImageData(img, 0, 0);
 }
 
-function paintFillTexture(item, color, media) {
-  var bounds = item.bounds.expand(2);
-  var canvas = makeCanvas(bounds.width, bounds.height);
-  var ctx = canvas.getContext('2d', { willReadFrequently: true });
-  var hex = paperColorToHex(color);
-  var rgb = hexToRgb(hex);
-  var img = ctx.createImageData(canvas.width, canvas.height);
-  var data = img.data;
-  var ox = bounds.x, oy = bounds.y;
-
-  for (var y = 0; y < canvas.height; y++) {
-    for (var x = 0; x < canvas.width; x++) {
-      var gx = ox + x, gy = oy + y;
-      var i = (y * canvas.width + x) * 4;
-      if (media === 'pencil') {
-        var grain = paperGrain(gx, gy);
-        var hatch = ((Math.floor(gx * 1.7 + gy * 0.4) % 2) === 0) ? 1 : 0.72;
-        if (grain < 0.34) { data[i + 3] = 0; continue; }
-        var cover = Math.min(1, (0.28 + grain * 0.78) * hatch);
-        var shade = 0.5 + grain * 0.42;
-        data[i] = Math.round(rgb.r * shade);
-        data[i + 1] = Math.round(rgb.g * shade);
-        data[i + 2] = Math.round(rgb.b * shade);
-        data[i + 3] = Math.round(255 * cover);
-      } else {
-        var cg = crayonGrain(gx, gy);
-        var broken = hash2(Math.floor(gx * 0.8), Math.floor(gy * 0.8));
-        var ridge = ((Math.floor(gx * 0.18 + gy * 0.07) % 5) === 0) ? 0.42 : 1;
-        if (cg < 0.24 || broken < 0.28) { data[i + 3] = 0; continue; }
-        var ccover = Math.min(1, (0.34 + cg * 0.72) * ridge);
-        var cshade = 0.58 + cg * 0.36;
-        data[i] = Math.round(rgb.r * cshade);
-        data[i + 1] = Math.round(rgb.g * cshade);
-        data[i + 2] = Math.round(rgb.b * cshade);
-        data[i + 3] = Math.round(255 * ccover);
-      }
-    }
-  }
-  ctx.putImageData(img, 0, 0);
-
-  var clipped = maskCanvasToRegion(canvas, bounds, item);
-
-  layers.patLayer.activate();
-  var raster = rasterFromCanvas(clipped, bounds, media, false);
-  raster.data.mediaFill = true;
-  raster.data.pencilFill = true;
-  raster.data.regionKey = regionKey(item);
-  raster.data.color = hex;
-  raster.data.media = media;
-  insertAboveRegion(item, raster);
-  return raster;
-}
-
-export function createPencilFill(item, color) {
-  return paintFillTexture(item, color, 'pencil');
-}
-
-export function createCrayonFill(item, color) {
-  return paintFillTexture(item, color, 'crayon');
-}
-
 function strokeStrength(media, start) {
   if (media === 'watercolor') return start ? 0.22 : 0.17;
   if (media === 'pencil') return start ? 0.28 : 0.22;
