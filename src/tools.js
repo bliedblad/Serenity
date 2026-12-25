@@ -11,12 +11,17 @@ import {
 } from './pencil.js';
 
 function hitFillable(point) {
-  var hit = layers.patLayer.hitTest(point, {
-    fill: true,
-    tolerance: 0,
-    match: function (result) { return result.item && result.item.data && result.item.data.fillable; }
-  });
-  if (hit && hit.item && hit.item.data.fillable) return hit.item;
+  // Walk top-down and keep the first fillable region that actually contains the
+  // point. Paper hitTest can land on stroke rasters or miss thin Mandala cells,
+  // which previously clipped Stay in lines to the wrong zone and made tools look
+  // mixed up or like they were flowing across neighboring regions.
+  var layer = layers.patLayer;
+  if (!layer) return null;
+  for (var i = layer.children.length - 1; i >= 0; i--) {
+    var item = layer.children[i];
+    if (!item || !item.data || !item.data.fillable) continue;
+    if (item.contains(point)) return item;
+  }
   return null;
 }
 
@@ -107,6 +112,7 @@ function cancelTentative() {
     cancelPencilStroke(S.pencilStroke);
     S.pencilStroke = null;
   }
+  S.drawLast = null;
   if (S.brushPath) {
     S.brushPath.remove();
     S.brushPath = null;
@@ -270,6 +276,7 @@ export function setupTools(cvs) {
       } else {
         S.brushPath = penPath;
       }
+      S.drawLast = pt.clone();
       layers.patLayer.activate();
     } else if (S.tool === 'pencil' || S.tool === 'watercolor') {
       var region = hitFillable(pt);
@@ -279,6 +286,7 @@ export function setupTools(cvs) {
       }
       var size = S.tool === 'watercolor' ? S.waterSz : S.pencilSz;
       S.pencilStroke = startMediaStroke(region, pt, S.color, size, S.stayInLines, S.tool);
+      S.drawLast = pt.clone();
     } else if (S.tool === 'eraser') {
       var strokeHit = hitVisibleStroke(layers.brushLayer, pt) || hitVisibleStroke(layers.patLayer, pt);
       if (strokeHit) {
@@ -309,19 +317,29 @@ export function setupTools(cvs) {
       updZoomUI();
       return;
     }
+    // Stationary stylus jitter must not keep growing Pen/Pencil/Watercolor marks.
+    if (S.drawLast && pt.getDistance(S.drawLast) < 0.55) return;
     if (S.tool === 'pen' && S.brushPath) S.brushPath.add(pt);
     if (S.tool === 'pen' && S.penClip) S.penClip.path.add(pt);
     if (S.pencilStroke) extendPencilStroke(S.pencilStroke, pt);
+    S.drawLast = pt.clone();
   }
 
   function handleUp(pt) {
+    S.drawLast = null;
     if (S.panning) { S.panPt = null; return; }
     if (S.tool === 'pen' && S.brushPath) {
+      if (S.brushPath.segments.length < 2) {
+        S.brushPath.add(S.brushPath.firstSegment.point.add(new paper.Point(0.01, 0)));
+      }
       S.brushPath.simplify(2.5);
       pushUndo(new BrushCmd(S.brushPath, layers.brushLayer));
       rememberColor(paperColorToHex(S.color));
       S.brushPath = null;
     } else if (S.tool === 'pen' && S.penClip) {
+      if (S.penClip.path.segments.length < 2) {
+        S.penClip.path.add(S.penClip.path.firstSegment.point.add(new paper.Point(0.01, 0)));
+      }
       S.penClip.path.simplify(2.5);
       pushUndo(new BrushCmd(S.penClip.group, layers.brushLayer));
       rememberColor(paperColorToHex(S.color));

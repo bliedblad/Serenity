@@ -58,7 +58,8 @@ function clipRule(item) {
   return item && item.fillRule === 'evenodd' ? 'evenodd' : 'nonzero';
 }
 
-function maskCanvasToRegion(src, bounds, item) {
+function maskCanvasToRegion(src, bounds, item, opts) {
+  opts = opts || {};
   var masked = makeCanvas(src.width, src.height);
   var ctx = masked.getContext('2d', { willReadFrequently: true });
   var p2d = path2DFromItem(item);
@@ -71,17 +72,30 @@ function maskCanvasToRegion(src, bounds, item) {
   } else {
     ctx.drawImage(src, 0, 0);
   }
-  // Path2D clip can miss degenerate or unmatched paths. Punch out every pixel
+  // Path2D clip can miss degenerate or unmatched paths. Punch out pixels
   // whose project point is outside the Paper.js region so Stay in lines never
   // leaves a wash/bleed disk filling or spilling across the shape.
-  var img = ctx.getImageData(0, 0, masked.width, masked.height);
+  // Live strokes punch only the dirty stamp box so large Mandala regions do not
+  // stall the main thread and restamp while the stylus is held still.
+  var punch = opts.punch !== false || !p2d || !!opts.dirty;
+  if (!punch) return masked;
+  var xStart = 0, yStart = 0, xEnd = masked.width, yEnd = masked.height;
+  if (opts.dirty) {
+    xStart = Math.max(0, Math.floor(opts.dirty.x0));
+    yStart = Math.max(0, Math.floor(opts.dirty.y0));
+    xEnd = Math.min(masked.width, Math.ceil(opts.dirty.x1));
+    yEnd = Math.min(masked.height, Math.ceil(opts.dirty.y1));
+  }
+  var dw = xEnd - xStart, dh = yEnd - yStart;
+  if (dw <= 0 || dh <= 0) return masked;
+  var img = ctx.getImageData(xStart, yStart, dw, dh);
   var data = img.data;
   var punched = false;
-  for (var y = 0; y < masked.height; y++) {
-    for (var x = 0; x < masked.width; x++) {
-      var i = (y * masked.width + x) * 4;
+  for (var y = 0; y < dh; y++) {
+    for (var x = 0; x < dw; x++) {
+      var i = (y * dw + x) * 4;
       if (data[i + 3] < 1) continue;
-      if (!item.contains(new paper.Point(bounds.x + x + 0.5, bounds.y + y + 0.5))) {
+      if (!item.contains(new paper.Point(bounds.x + xStart + x + 0.5, bounds.y + yStart + y + 0.5))) {
         data[i] = 0;
         data[i + 1] = 0;
         data[i + 2] = 0;
@@ -90,7 +104,7 @@ function maskCanvasToRegion(src, bounds, item) {
       }
     }
   }
-  if (punched) ctx.putImageData(img, 0, 0);
+  if (punched) ctx.putImageData(img, xStart, yStart);
   return masked;
 }
 
@@ -155,8 +169,8 @@ function depositWatercolor(ctx, bounds, cx, cy, radius, rgb, strength) {
       var bloom = 0.86 + 0.14 * smoothNoise(gx * 0.06 + 4, gy * 0.06);
       var add = strength * body * gran * bloom;
       if (add <= 0.008) continue;
-      var rim = Math.exp(-Math.pow((dist - 0.8) / 0.15, 2));
-      var pool = 1 - rim * 0.28;
+      var rim = Math.exp(-Math.pow((dist - 0.82) / 0.2, 2));
+      var pool = 1 - rim * 0.06;
       var i = (y * w + x) * 4;
       var oa = data[i + 3] / 255;
       var na = 1 - (1 - oa) * (1 - Math.min(0.48, add * 0.95));
@@ -168,9 +182,9 @@ function depositWatercolor(ctx, bounds, cx, cy, radius, rgb, strength) {
         data[i] = data[i] * (1 - mix) + pr * mix;
         data[i + 1] = data[i + 1] * (1 - mix) + pg * mix;
         data[i + 2] = data[i + 2] * (1 - mix) + pb * mix;
-        data[i] *= 1 - add * 0.08;
-        data[i + 1] *= 1 - add * 0.08;
-        data[i + 2] *= 1 - add * 0.08;
+        data[i] *= 1 - add * 0.03;
+        data[i + 1] *= 1 - add * 0.03;
+        data[i + 2] *= 1 - add * 0.03;
       }
       data[i + 3] = Math.round(Math.max(oa, na) * 255);
     }
@@ -203,11 +217,10 @@ function depositDisk(ctx, bounds, cx, cy, radius, rgb, strength, media, opacity)
       var dist = Math.sqrt(d2) / radius;
       var add = 0, shade = 1;
       if (media === 'pencil') {
-        var grain = paperGrain(gx, gy);
-        var hatch = ((Math.floor(gx * 1.7 + gy * 0.4) % 2) === 0) ? 1 : 0.72;
-        if (grain < 0.38) continue;
-        add = strength * (1 - dist) * (0.18 + grain * 0.55) * hatch;
-        shade = 0.55 + grain * 0.4;
+        // Pre-PR #8 Pencil (formerly Wash): smooth wash that darkens as it layers.
+        var wgPencil = paperGrain(gx, gy);
+        add = strength * Math.pow(1 - dist, 1.6) * (0.12 + wgPencil * 0.18);
+        shade = 0.78 + wgPencil * 0.18;
       } else if (media === 'crayon') {
         var cg = crayonGrain(gx, gy);
         var edge = dist > 0.72 ? hash2(gx * 0.8, gy * 0.8) : 1;
@@ -253,11 +266,11 @@ function bloomWatercolor(canvas) {
   var ctx = canvas.getContext('2d', { willReadFrequently: true });
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.save();
-  ctx.filter = 'blur(1.35px)';
-  ctx.globalAlpha = 0.92;
+  ctx.filter = 'blur(1.15px)';
+  ctx.globalAlpha = 0.9;
   ctx.drawImage(copy, 0, 0);
   ctx.restore();
-  ctx.globalAlpha = 0.55;
+  ctx.globalAlpha = 0.62;
   ctx.drawImage(copy, 0, 0);
   ctx.globalAlpha = 1;
 
@@ -272,11 +285,12 @@ function bloomWatercolor(canvas) {
       if (a < 10) continue;
       var minN = 255;
       minN = Math.min(minN, src[i - 4 + 3], src[i + 4 + 3], src[i - w * 4 + 3], src[i + w * 4 + 3]);
-      if (minN + 18 < a && a > 28) {
-        data[i] = Math.max(0, data[i] * 0.78);
-        data[i + 1] = Math.max(0, data[i + 1] * 0.78);
-        data[i + 2] = Math.max(0, data[i + 2] * 0.78);
-        data[i + 3] = Math.min(255, a + 18);
+      // Gentle dried edge: keep a faint pigment rim without the muddy dark outline.
+      if (minN + 28 < a && a > 36) {
+        data[i] = Math.max(0, data[i] * 0.965);
+        data[i + 1] = Math.max(0, data[i + 1] * 0.965);
+        data[i + 2] = Math.max(0, data[i + 2] * 0.965);
+        data[i + 3] = Math.min(255, a + 4);
       }
     }
   }
@@ -346,7 +360,7 @@ export function createCrayonFill(item, color) {
 
 function strokeStrength(media, start) {
   if (media === 'watercolor') return start ? 0.22 : 0.17;
-  if (media === 'pencil') return start ? 0.7 : 0.64;
+  if (media === 'pencil') return start ? 0.28 : 0.22;
   if (media === 'crayon') return 0.72;
   return start ? 0.7 : 0.64;
 }
@@ -375,7 +389,7 @@ export function startMediaStroke(item, point, color, size, stayInLines, media, o
   };
   var radius = Math.max(1.2, size / 2);
   depositDisk(ctx, bounds, point.x, point.y, radius, stroke.rgb, strokeStrength(stroke.media, true), stroke.media, stroke.opacity);
-  if (stroke.stayInLines) clipStrokeCanvas(stroke);
+  if (stroke.stayInLines) clipStrokeCanvas(stroke, true);
   stroke.raster = placeStrokeRaster(stroke);
   return stroke;
 }
@@ -386,7 +400,10 @@ export function startPencilStroke(item, point, color, size, stayInLines) {
 
 function placeStrokeRaster(stroke) {
   if (stroke.raster) stroke.raster.remove();
-  var raster = rasterFromCanvas(stroke.canvas, stroke.bounds, stroke.media, stroke.media === 'watercolor');
+  var raster = rasterFromCanvas(
+    stroke.canvas, stroke.bounds, stroke.media,
+    stroke.media === 'watercolor' || stroke.media === 'pencil'
+  );
   raster.data.mediaStroke = true;
   raster.data.pencilStroke = true;
   raster.data.regionKey = regionKey(stroke.item);
@@ -400,6 +417,12 @@ export function extendPencilStroke(stroke, point) {
   if (!stroke) return;
   var from = stroke.last;
   var dist = from.getDistance(point);
+  // Apple Pencil emits continuous sub-pixel pointermove events while held still.
+  // Ignore those micro-moves so Pencil/Watercolor cannot keep stamping, pooling,
+  // or "flowing" in place. Do not advance stroke.last, so a slow real drag still
+  // accumulates past the threshold.
+  var minMove = Math.max(0.5, stroke.size * 0.035);
+  if (dist < minMove) return;
   var step = Math.max(0.6, stroke.size * (stroke.media === 'crayon' ? 0.2 : stroke.media === 'watercolor' ? 0.18 : 0.14));
   var n = Math.max(1, Math.ceil(dist / step));
   var radius = Math.max(1.2, stroke.size / 2);
@@ -414,13 +437,24 @@ export function extendPencilStroke(stroke, point) {
     );
   }
   stroke.last = point.clone();
-  if (stroke.stayInLines) clipStrokeCanvas(stroke);
+  if (stroke.stayInLines) {
+    var pad = radius * (stroke.media === 'watercolor' ? 1.3 : 1) + 2;
+    clipStrokeCanvas(stroke, false, {
+      x0: Math.min(from.x, point.x) - stroke.bounds.x - pad,
+      y0: Math.min(from.y, point.y) - stroke.bounds.y - pad,
+      x1: Math.max(from.x, point.x) - stroke.bounds.x + pad,
+      y1: Math.max(from.y, point.y) - stroke.bounds.y + pad
+    });
+  }
   placeStrokeRaster(stroke);
 }
 
-function clipStrokeCanvas(stroke) {
+function clipStrokeCanvas(stroke, fullPunch, dirty) {
   if (!stroke.clipItem) return;
-  var clipped = maskCanvasToRegion(stroke.canvas, stroke.bounds, stroke.clipItem);
+  var clipped = maskCanvasToRegion(stroke.canvas, stroke.bounds, stroke.clipItem, {
+    punch: !!fullPunch,
+    dirty: fullPunch ? null : dirty
+  });
   stroke.canvas = clipped;
   stroke.ctx = clipped.getContext('2d', { willReadFrequently: true });
 }
@@ -431,7 +465,7 @@ export function finishPencilStroke(stroke) {
     bloomWatercolor(stroke.canvas);
     stroke.ctx = stroke.canvas.getContext('2d', { willReadFrequently: true });
   }
-  if (stroke.stayInLines) clipStrokeCanvas(stroke);
+  if (stroke.stayInLines) clipStrokeCanvas(stroke, true);
   return placeStrokeRaster(stroke);
 }
 

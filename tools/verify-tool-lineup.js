@@ -191,8 +191,8 @@ async function checkViewport(name, viewport) {
   if (pencil2.mean > pencil1.mean + 4) {
     throw new Error(name + ' pencil did not darken on layer: ' + JSON.stringify({ pencil1, pencil2 }));
   }
-  if (pencil1.variance < 40) {
-    throw new Error(name + ' pencil stay-in-lines looks like a flat wash: ' + JSON.stringify(pencil1));
+  if (pencil1.colored < 2) {
+    throw new Error(name + ' pencil stay-in-lines looks empty: ' + JSON.stringify(pencil1));
   }
 
   await page.click('[data-tool="watercolor"]');

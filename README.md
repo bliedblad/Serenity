@@ -27,7 +27,7 @@ Built for stillness. Open it when the day feels loud.
 |------|----------|-------------|
 | **Fill** | `F` | Flood-fill with Solid, Sketch, Crayon, or Gradient |
 | **Pen** | `B` | Clean solid or soft stroke with size and softness controls |
-| **Pencil** | `P` | Dry colored-pencil strokes that grow darker with each pass |
+| **Pencil** | `P` | Smooth layered pencil wash that grows darker with each pass |
 | **Watercolor** | `W` | Soft wet wash with feathered edges, pigment pooling, and translucent layering |
 | **Eraser** | `E` | Reset filled regions or remove drawn strokes |
 | **Eyedropper** | `I` | Sample any color from the canvas |
