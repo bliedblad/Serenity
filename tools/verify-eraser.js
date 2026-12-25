@@ -29,12 +29,13 @@ async function mapping(page) {
   return page.evaluate(() => {
     const canvas = document.getElementById('canvas');
     const rect = canvas.getBoundingClientRect();
-    const narrow = rect.width <= 900;
-    const padX = narrow ? 24 : 40;
-    const padY = narrow ? 220 : 120;
-    const fit = Math.max(0.2, Math.min((rect.width - padX) / 800, (rect.height - padY) / 800));
+    const header = document.getElementById('toolbar').getBoundingClientRect();
+    const footer = document.getElementById('color-dock').getBoundingClientRect();
+    const fit = (parseFloat(document.getElementById('zoom-pct').textContent) || 100) / 100;
     return {
       left: rect.left, top: rect.top, width: rect.width, height: rect.height,
+      cx: rect.width / 2,
+      cy: (header.bottom + footer.top) / 2 - rect.top,
       fit, dpr: canvas.width / rect.width
     };
   });
@@ -42,8 +43,8 @@ async function mapping(page) {
 
 function clientFromProject(view, projX, projY, zoom, pan) {
   return {
-    x: view.left + view.width / 2 + pan.x + (projX - 400) * zoom,
-    y: view.top + view.height / 2 + pan.y + (projY - 400) * zoom
+    x: view.left + view.cx + pan.x + (projX - 400) * zoom,
+    y: view.top + view.cy + pan.y + (projY - 400) * zoom
   };
 }
 

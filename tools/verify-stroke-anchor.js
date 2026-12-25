@@ -15,7 +15,9 @@ async function mapPoint(page, x, y, pan = { x: 0, y: 0 }) {
   return page.evaluate((x, y, pan) => {
     const canvas = document.getElementById('canvas');
     const rect = canvas.getBoundingClientRect();
-    const cx = rect.width / 2, cy = rect.height / 2;
+    const header = document.getElementById('toolbar').getBoundingClientRect();
+    const footer = document.getElementById('color-dock').getBoundingClientRect();
+    const cx = rect.width / 2, cy = (header.bottom + footer.top) / 2 - rect.top;
     const zoom = (parseFloat(document.getElementById('zoom-pct').textContent) || 100) / 100;
     return {
       x: rect.left + cx + pan.x + (x - 400) * zoom,
@@ -31,7 +33,9 @@ async function pigmentStats(page, pan = { x: 0, y: 0 }) {
     const rect = canvas.getBoundingClientRect();
     const dprX = canvas.width / rect.width;
     const dprY = canvas.height / rect.height;
-    const cx = rect.width / 2, cy = rect.height / 2;
+    const header = document.getElementById('toolbar').getBoundingClientRect();
+    const footer = document.getElementById('color-dock').getBoundingClientRect();
+    const cx = rect.width / 2, cy = (header.bottom + footer.top) / 2 - rect.top;
     const zoom = (parseFloat(document.getElementById('zoom-pct').textContent) || 100) / 100;
     const data = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
     let n = 0, sx = 0, sy = 0, minX = canvas.width, minY = canvas.height, maxX = 0, maxY = 0, lum = 0;

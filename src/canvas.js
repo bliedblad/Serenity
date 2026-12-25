@@ -48,16 +48,44 @@ export function resizeCanvas() {
   paper.view.viewSize = new paper.Size(vw, vh);
 }
 
+function visibleCanvasRect() {
+  var viewW = paper.view.viewSize.width;
+  var viewH = paper.view.viewSize.height;
+  var header = document.getElementById('toolbar');
+  var footer = document.getElementById('color-dock');
+  var top = header ? header.getBoundingClientRect().bottom : 0;
+  var bottom = footer ? footer.getBoundingClientRect().top : viewH;
+  if (!(bottom > top)) {
+    top = 0;
+    bottom = viewH;
+  }
+  return {
+    left: 0,
+    top: top,
+    right: viewW,
+    bottom: Math.min(viewH, bottom),
+    width: viewW,
+    height: Math.max(1, Math.min(viewH, bottom) - top)
+  };
+}
+
 export function zoomToFit() {
-  paper.view.center = new paper.Point(SZ / 2, SZ / 2);
-  var narrow = paper.view.viewSize.width <= 900;
-  var padX = narrow ? 24 : 40;
-  var padY = narrow ? 200 : 140;
-  const fit = Math.min(
-    (paper.view.viewSize.width - padX) / SZ,
-    (paper.view.viewSize.height - padY) / SZ
+  resizeCanvas();
+  var viewW = paper.view.viewSize.width;
+  var viewH = paper.view.viewSize.height;
+  var vis = visibleCanvasRect();
+  var breath = Math.max(16, Math.round(Math.min(vis.width, vis.height) * 0.03));
+  var availW = Math.max(1, vis.width - breath * 2);
+  var availH = Math.max(1, vis.height - breath * 2);
+  var fit = Math.min(availW / SZ, availH / SZ);
+  var zoom = Math.max(0.1, fit);
+  paper.view.zoom = zoom;
+  var visCx = (vis.left + vis.right) / 2;
+  var visCy = (vis.top + vis.bottom) / 2;
+  paper.view.center = new paper.Point(
+    SZ / 2 - (visCx - viewW / 2) / zoom,
+    SZ / 2 - (visCy - viewH / 2) / zoom
   );
-  paper.view.zoom = Math.max(0.2, fit);
   updZoomUI();
 }
 
