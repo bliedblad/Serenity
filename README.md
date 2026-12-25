@@ -31,7 +31,7 @@ Built for stillness. Open it when the day feels loud.
 | **Watercolor** | `W` | Soft wet wash with feathered edges, pigment pooling, and translucent layering |
 | **Eraser** | `E` | Reset filled regions or remove drawn strokes |
 
-Sketch and Crayon live as Fill types, using the dry-grain textures from those media. Drawing tools sit in a fly-out on the bottom bar. The header holds Patterns, Undo, Redo, History, Clear, Export, Save, and Settings. **Stay in lines**, **Stylus only**, and **Music** live as toggles in Settings, along with music volume. Stay in lines applies to Pen, Pencil, and Watercolor. Save stores the current page in My Gallery.
+Sketch and Crayon live as Fill types, using the dry-grain textures from those media. Drawing tools sit in a fly-out on the bottom bar. The header holds Patterns, Undo, Redo, History, Clear, Export, Save, and Settings. **Stay in lines**, **Stylus only**, and **Music** live as toggles in Settings, along with music volume. Stay in lines applies to Pen, Pencil, and Watercolor. Save opens My Gallery, where Save to Gallery stores the current page.
 
 ### 🧩 10 Coloring Patterns
 - **Mandala** — 12-fold symmetry with 200+ fillable regions across 6 concentric rings
@@ -74,7 +74,7 @@ Subtle particle effects bloom outward when you fill a region — tiny motes of c
 - **Ocean** — Low-pass wave wash
 
 ### 🖼️ My Gallery
-Tap Save to store the current coloring in a personal gallery in your browser. Open Export to browse, revisit, or delete saved pieces and continue coloring later.
+Tap Save to open My Gallery, then Save to Gallery to store the current coloring in your browser. Reopen or delete saved pieces from that same popover.
 
 ### 🔗 Share
 - **Image sharing** — Export and share via the Web Share API on supported devices

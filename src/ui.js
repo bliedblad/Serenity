@@ -135,6 +135,7 @@ export function toggleToolFlyout() {
 var HEADER_POPS = [
   { pop: 'patterns-pop', btn: 'patterns-btn' },
   { pop: 'export-pop', btn: 'export-btn' },
+  { pop: 'save-pop', btn: 'save-btn' },
   { pop: 'history-pop', btn: 'history-btn' },
   { pop: 'settings-pop', btn: 'settings-btn' }
 ];
@@ -186,13 +187,13 @@ function toggleHeaderPop(popId, btnId) {
   setExpanded(btnId, open);
   if (open) placeHeaderPop(pop, btn);
   if (open && popId === 'history-pop') updUndoUI();
-  if (open && popId === 'export-pop') renderGallery();
+  if (open && popId === 'save-pop') renderGallery();
 }
 
 export function openGallery() {
-  var pop = document.getElementById('export-pop');
+  var pop = document.getElementById('save-pop');
   if (!pop) return;
-  if (pop.hidden) toggleHeaderPop('export-pop', 'export-btn');
+  if (pop.hidden) toggleHeaderPop('save-pop', 'save-btn');
   else renderGallery();
   var grid = document.getElementById('gallery-grid');
   if (grid) grid.scrollIntoView({ block: 'nearest' });
@@ -351,6 +352,10 @@ export function setupUI() {
   document.getElementById('export-btn').onclick = function (ev) {
     ev.stopPropagation();
     toggleHeaderPop('export-pop', 'export-btn');
+  };
+  document.getElementById('save-btn').onclick = function (ev) {
+    ev.stopPropagation();
+    toggleHeaderPop('save-pop', 'save-btn');
   };
   document.getElementById('history-btn').onclick = function (ev) {
     ev.stopPropagation();

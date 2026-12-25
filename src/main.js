@@ -34,7 +34,7 @@ setupExport(cvs);
 // Undo/redo toolbar buttons
 document.getElementById('undo-btn').onclick = doUndo;
 document.getElementById('redo-btn').onclick = doRedo;
-document.getElementById('save-btn').onclick = function () {
+document.getElementById('save-gallery').onclick = function () {
   saveToGallery(cvs);
   renderGallery();
 };

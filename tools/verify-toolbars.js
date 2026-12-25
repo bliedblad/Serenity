@@ -240,18 +240,36 @@ async function runViewport(browser, name, viewport) {
   await page.waitForSelector('#export-pop:not([hidden])');
   const exportLabels = await page.$$eval('#export-pop .xbtn', (els) => els.map((el) => el.textContent.trim()));
   assert(exportLabels.join('|') === 'Save as PNG|Save as SVG|Save Progress|Load Progress|Share Image|Share Link', name + ' export options: ' + exportLabels.join('|'));
+  const exportHasGallery = await page.$('#export-pop #gallery-grid');
+  assert(!exportHasGallery, name + ' Export still contains My Gallery');
   await page.screenshot({ path: ART + '/toolbar-' + name + '-export.png' });
   await page.keyboard.press('Escape');
 
   await page.evaluate(() => localStorage.removeItem('stillness-gallery'));
   await page.click('#save-btn');
+  await page.waitForSelector('#save-pop:not([hidden])');
+  const saveUi = await page.evaluate(() => ({
+    action: document.getElementById('save-gallery') && document.getElementById('save-gallery').textContent.trim(),
+    gallery: !!document.querySelector('#save-pop #gallery-grid'),
+    empty: document.getElementById('gallery-empty') && !document.getElementById('gallery-empty').hidden
+  }));
+  assert(saveUi.action === 'Save to Gallery', name + ' Save popover missing Save to Gallery');
+  assert(saveUi.gallery, name + ' Save popover missing My Gallery');
+  await page.screenshot({ path: ART + '/toolbar-' + name + '-save.png' });
+  await page.click('#save-gallery');
   await sleep(200);
   const galleryCount = await page.evaluate(() => JSON.parse(localStorage.getItem('stillness-gallery') || '[]').length);
-  assert(galleryCount >= 1, name + ' Save did not store a gallery item');
-  await page.click('#export-btn');
-  await page.waitForSelector('#export-pop:not([hidden])');
-  const thumbs = await page.$$eval('#gallery-grid .gallery-item', (els) => els.length);
+  assert(galleryCount >= 1, name + ' Save to Gallery did not store a gallery item');
+  const thumbs = await page.$$eval('#save-pop #gallery-grid .gallery-item', (els) => els.length);
   assert(thumbs >= 1, name + ' saved gallery item is not visible');
+  await page.click('#save-pop .gallery-thumb');
+  await sleep(150);
+  await page.click('#save-btn');
+  await page.waitForSelector('#save-pop:not([hidden])');
+  await page.click('#save-pop .gallery-del');
+  await sleep(80);
+  const afterDelete = await page.evaluate(() => JSON.parse(localStorage.getItem('stillness-gallery') || '[]').length);
+  assert(afterDelete === 0, name + ' gallery delete failed');
 
   await page.close();
   return ui;

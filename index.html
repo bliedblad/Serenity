@@ -43,7 +43,7 @@
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6 M20 4l-9 9 M18 13v6H5V6h6"/></svg>
       <span>Export</span>
     </button>
-    <button class="act" id="save-btn" title="Save to gallery" aria-label="Save to gallery">
+    <button class="act" id="save-btn" title="Save" aria-label="Save" aria-expanded="false" aria-controls="save-pop">
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11 M7.5 10.5 12 15l4.5-4.5 M5 19.5h14"/></svg>
       <span>Save</span>
     </button>
@@ -71,7 +71,7 @@
 <div id="export-pop" class="float-panel header-pop export-pop" hidden role="dialog" aria-label="Export">
   <div class="panel-head">
     <span>Export</span>
-    <span class="sub">Save, share, or reopen a coloring.</span>
+    <span class="sub">Download, keep progress, or share a coloring.</span>
   </div>
   <button class="xbtn" id="x-png">Save as PNG</button>
   <button class="xbtn sec" id="x-svg">Save as SVG</button>
@@ -79,9 +79,17 @@
   <button class="xbtn sec" id="x-load">Load Progress</button>
   <button class="xbtn sec" id="x-share-img">Share Image</button>
   <button class="xbtn sec" id="x-share-url">Share Link</button>
+</div>
+
+<div id="save-pop" class="float-panel header-pop save-pop" hidden role="dialog" aria-label="Save">
+  <div class="panel-head">
+    <span>Save</span>
+    <span class="sub">Keep this page in My Gallery.</span>
+  </div>
+  <button class="xbtn" id="save-gallery">Save to Gallery</button>
   <div class="st">My Gallery</div>
   <div id="gallery-grid"></div>
-  <p class="gallery-empty" id="gallery-empty">Saved pages appear here after you tap Save.</p>
+  <p class="gallery-empty" id="gallery-empty">Saved pages appear here after you tap Save to Gallery.</p>
 </div>
 
 <div id="history-pop" class="float-panel header-pop history-panel" hidden role="dialog" aria-label="History">

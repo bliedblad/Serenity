@@ -50,7 +50,7 @@
   padding:12px 14px 14px;
   display:flex;flex-direction:column;gap:10px
 }
-.export-pop{
+.export-pop,.save-pop{
   width:min(280px, calc(100vw - 24px));
   max-height:calc(100vh - 156px);
   overflow:auto;
