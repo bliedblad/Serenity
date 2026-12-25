@@ -1,7 +1,7 @@
 import paper from 'paper';
 import { S, PAT_NAMES } from './state.js';
 import { layers, zoomToFit, rebuildOutlines } from './canvas.js';
-import { undo, redo, updUndoUI } from './undo.js';
+import { undo, redo, updUndoUI, ClearCmd, pushUndo } from './undo.js';
 import { generators } from './patterns/index.js';
 import { toggleHandpan, setHandpanVolume, unlockHandpan } from './handpan.js';
 import { getGalleryItems, loadFromGallery, deleteFromGallery } from './export.js';
@@ -9,8 +9,12 @@ import { paperColorToHex } from './color-utils.js';
 import {
   setupColorPicker, syncPickerUI, applyExternalColor, rememberColor
 } from './color-picker.js';
+import { toolIcon } from './icons.js';
 
 var toastTimer = null;
+var flyoutTimer = null;
+var clearTimer = null;
+var confirmClear = false;
 
 function syncSwitch(el, on) {
   if (!el) return;
@@ -62,6 +66,165 @@ function applyPickedHex(hex) {
   updateColorUI();
 }
 
+function paintToolIcons() {
+  var btnIcon = document.getElementById('tool-btn-icon');
+  if (btnIcon) btnIcon.innerHTML = toolIcon(S.tool);
+  document.querySelectorAll('.tool-pick-icon').forEach(function (el) {
+    el.innerHTML = toolIcon(el.dataset.icon);
+  });
+}
+
+function setExpanded(id, on) {
+  var el = document.getElementById(id);
+  if (el) el.setAttribute('aria-expanded', on ? 'true' : 'false');
+}
+
+export function closeToolFlyout() {
+  var fly = document.getElementById('tool-flyout');
+  var btn = document.getElementById('tool-btn');
+  if (!fly || fly.hidden) return;
+  fly.classList.add('closing');
+  fly.hidden = true;
+  clearTimeout(flyoutTimer);
+  flyoutTimer = setTimeout(function () {
+    fly.classList.remove('closing');
+  }, 160);
+  if (btn) btn.classList.remove('on');
+  setExpanded('tool-btn', false);
+}
+
+export function openToolFlyout() {
+  var fly = document.getElementById('tool-flyout');
+  var btn = document.getElementById('tool-btn');
+  if (!fly) return;
+  closeHeaderPops();
+  clearTimeout(flyoutTimer);
+  fly.hidden = false;
+  fly.classList.remove('closing');
+  if (btn) btn.classList.add('on');
+  setExpanded('tool-btn', true);
+}
+
+export function toggleToolFlyout() {
+  var fly = document.getElementById('tool-flyout');
+  if (!fly || fly.hidden || fly.classList.contains('closing')) openToolFlyout();
+  else closeToolFlyout();
+}
+
+function closeHeaderPops(except) {
+  ['history-pop', 'settings-pop'].forEach(function (id) {
+    if (id === except) return;
+    var el = document.getElementById(id);
+    if (el) el.hidden = true;
+  });
+  if (except !== 'history-pop') {
+    var historyBtn = document.getElementById('history-btn');
+    if (historyBtn) historyBtn.classList.remove('on');
+    setExpanded('history-btn', false);
+  }
+  if (except !== 'settings-pop') {
+    var settingsBtn = document.getElementById('settings-btn');
+    if (settingsBtn) settingsBtn.classList.remove('on');
+    setExpanded('settings-btn', false);
+  }
+}
+
+export function chromeOpen() {
+  var fly = document.getElementById('tool-flyout');
+  var historyPop = document.getElementById('history-pop');
+  var settingsPop = document.getElementById('settings-pop');
+  return !!((fly && !fly.hidden) || (historyPop && !historyPop.hidden) || (settingsPop && !settingsPop.hidden));
+}
+
+export function closeChrome() {
+  closeToolFlyout();
+  closeHeaderPops();
+}
+
+function toggleHeaderPop(popId, btnId) {
+  var pop = document.getElementById(popId);
+  var btn = document.getElementById(btnId);
+  if (!pop) return;
+  var open = pop.hidden;
+  closeToolFlyout();
+  closeHeaderPops(open ? popId : null);
+  pop.hidden = !open;
+  if (btn) btn.classList.toggle('on', open);
+  setExpanded(btnId, open);
+  if (open && popId === 'history-pop') updUndoUI();
+}
+
+function resetClearConfirm() {
+  confirmClear = false;
+  clearTimeout(clearTimer);
+  var btn = document.getElementById('clear-btn');
+  if (!btn) return;
+  btn.classList.remove('danger');
+  var label = btn.querySelector('span');
+  if (label) label.textContent = 'Clear';
+  btn.setAttribute('aria-label', 'Clear');
+}
+
+function snapshotClear() {
+  var fills = [];
+  var extras = [];
+  if (layers.patLayer) {
+    layers.patLayer.children.forEach(function (item, index) {
+      if (item.data && item.data.fillable) {
+        fills.push({
+          item: item,
+          fill: item.fillColor ? item.fillColor.clone() : new paper.Color('white')
+        });
+      } else if (!(item.data && item.data.outline)) {
+        extras.push({ item: item, layer: layers.patLayer, index: index });
+      }
+    });
+  }
+  if (layers.brushLayer) {
+    layers.brushLayer.children.forEach(function (item, index) {
+      extras.push({ item: item, layer: layers.brushLayer, index: index });
+    });
+  }
+  extras.sort(function (a, b) { return a.index - b.index; });
+  return { fills: fills, extras: extras };
+}
+
+function artworkIsBlank(snap) {
+  var painted = snap.fills.some(function (entry) {
+    var c = entry.fill;
+    if (!c) return false;
+    if (c.gradient) return true;
+    return !(c.red > 0.99 && c.green > 0.99 && c.blue > 0.99);
+  });
+  return !painted && snap.extras.length === 0;
+}
+
+export function clearArtwork() {
+  var btn = document.getElementById('clear-btn');
+  if (!confirmClear) {
+    confirmClear = true;
+    if (btn) {
+      btn.classList.add('danger');
+      var label = btn.querySelector('span');
+      if (label) label.textContent = 'Sure?';
+      btn.setAttribute('aria-label', 'Confirm clear');
+    }
+    clearTimeout(clearTimer);
+    clearTimer = setTimeout(resetClearConfirm, 2500);
+    return;
+  }
+  resetClearConfirm();
+  var snap = snapshotClear();
+  if (artworkIsBlank(snap)) {
+    toast('Already clear');
+    return;
+  }
+  snap.fills.forEach(function (entry) { entry.item.fillColor = 'white'; });
+  snap.extras.forEach(function (entry) { entry.item.remove(); });
+  pushUndo(new ClearCmd(snap.fills, snap.extras));
+  toast('Cleared');
+}
+
 export function setTool(t) {
   S.tool = t;
   document.querySelectorAll('[data-tool]').forEach(function (b) { b.classList.toggle('active', b.dataset.tool === t); });
@@ -71,11 +234,14 @@ export function setTool(t) {
   document.getElementById('pencil-size-row').style.display = t === 'pencil' ? 'flex' : 'none';
   document.getElementById('water-size-row').style.display = t === 'watercolor' ? 'flex' : 'none';
   document.getElementById('fill-cfg').style.display = t === 'fill' ? 'block' : 'none';
+  document.getElementById('eraser-cfg').style.display = t === 'eraser' ? 'block' : 'none';
   document.getElementById('grad-cfg').style.display = t === 'fill' && S.fillStyle === 'gradient' ? 'block' : 'none';
   document.querySelectorAll('[data-fill]').forEach(function (x) { x.classList.toggle('active', x.dataset.fill === S.fillStyle); });
   syncSwitch(document.getElementById('stay-lines'), S.stayInLines);
-  var tray = document.getElementById('mode-tray');
-  if (tray) tray.style.display = (t === 'fill' || t === 'pen' || drawing) ? '' : 'none';
+  var btnIcon = document.getElementById('tool-btn-icon');
+  if (btnIcon) btnIcon.innerHTML = toolIcon(t);
+  var toolBtn = document.getElementById('tool-btn');
+  if (toolBtn) toolBtn.setAttribute('aria-label', t.charAt(0).toUpperCase() + t.slice(1) + ' tool');
   var cvs = document.getElementById('canvas');
   cvs.style.cursor = 'crosshair';
   if (t === 'fill' && S.fillStyle === 'gradient') {
@@ -118,6 +284,7 @@ export function setupUI() {
     var open = sidebar.classList.toggle('open');
     overlay.classList.toggle('show', open);
     hamburger.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open) closeChrome();
   }
   hamburger.addEventListener('click', toggleSidebar);
   overlay.addEventListener('click', toggleSidebar);
@@ -129,13 +296,33 @@ export function setupUI() {
     });
   });
 
+  paintToolIcons();
+
   setupColorPicker(function (hex) {
     applyPickedHex(hex);
+  });
+
+  document.getElementById('tool-btn').addEventListener('click', function (ev) {
+    ev.stopPropagation();
+    toggleToolFlyout();
   });
 
   document.querySelectorAll('[data-tool]').forEach(function (b) {
     b.onclick = function () { setTool(b.dataset.tool); };
   });
+
+  document.getElementById('history-btn').onclick = function (ev) {
+    ev.stopPropagation();
+    toggleHeaderPop('history-pop', 'history-btn');
+  };
+  document.getElementById('settings-btn').onclick = function (ev) {
+    ev.stopPropagation();
+    toggleHeaderPop('settings-pop', 'settings-btn');
+  };
+  document.getElementById('clear-btn').onclick = function () {
+    closeChrome();
+    clearArtwork();
+  };
 
   document.getElementById('b-size').oninput = function () { S.brushSz = +this.value; document.getElementById('bs-v').textContent = this.value; };
   document.getElementById('b-opa').oninput = function () { S.brushOp = this.value / 100; document.getElementById('bo-v').textContent = this.value; };
@@ -201,6 +388,28 @@ export function setupUI() {
     setHandpanVolume(S.vol);
   };
   setHandpanVolume(S.vol);
+
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape') closeChrome();
+  });
+
+  document.addEventListener('pointerdown', function (ev) {
+    var fly = document.getElementById('tool-flyout');
+    var toolBtn = document.getElementById('tool-btn');
+    var historyPop = document.getElementById('history-pop');
+    var settingsPop = document.getElementById('settings-pop');
+    var historyBtn = document.getElementById('history-btn');
+    var settingsBtn = document.getElementById('settings-btn');
+    if (fly && !fly.hidden && !fly.contains(ev.target) && !(toolBtn && toolBtn.contains(ev.target))) {
+      closeToolFlyout();
+    }
+    if (historyPop && !historyPop.hidden && !historyPop.contains(ev.target) && !(historyBtn && historyBtn.contains(ev.target))) {
+      closeHeaderPops();
+    }
+    if (settingsPop && !settingsPop.hidden && !settingsPop.contains(ev.target) && !(settingsBtn && settingsBtn.contains(ev.target))) {
+      closeHeaderPops();
+    }
+  });
 
   setTool('fill');
   updateColorUI();

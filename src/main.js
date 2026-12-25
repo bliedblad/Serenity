@@ -10,7 +10,7 @@ import { setHandpanVolume } from './handpan.js';
 import { updUndoUI, doUndo, doRedo } from './undo.js';
 import { setupUI, loadPattern } from './ui.js';
 import { setupTools } from './tools.js';
-import { setupExport, shareAsImage, shareAsUrl } from './export.js';
+import { setupExport, shareAsImage, shareAsUrl, savePng } from './export.js';
 import LZString from 'lz-string';
 
 // Paper.js setup
@@ -35,6 +35,7 @@ setupExport(cvs);
 // Undo/redo toolbar buttons
 document.getElementById('undo-btn').onclick = doUndo;
 document.getElementById('redo-btn').onclick = doRedo;
+document.getElementById('save-btn').onclick = function () { savePng(cvs); };
 
 // Share buttons
 document.getElementById('x-share-img').onclick = function () { shareAsImage(cvs); };

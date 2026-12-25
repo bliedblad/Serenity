@@ -66,29 +66,31 @@ export function deleteFromGallery(id) {
   setGalleryItems(items);
 }
 
+export function savePng(cvs) {
+  var exp = document.createElement('canvas');
+  exp.width = SZ; exp.height = SZ;
+  var expCtx = exp.getContext('2d');
+  expCtx.fillStyle = 'white'; expCtx.fillRect(0, 0, SZ, SZ);
+  var oldZoom = paper.view.zoom, oldCenter = paper.view.center.clone();
+  var oldSize = paper.view.viewSize.clone();
+  paper.view.viewSize = new paper.Size(SZ, SZ);
+  paper.view.zoom = 1;
+  paper.view.center = new paper.Point(SZ / 2, SZ / 2);
+  paper.view.update();
+  expCtx.drawImage(cvs, 0, 0, SZ, SZ);
+  paper.view.viewSize = oldSize;
+  paper.view.zoom = oldZoom;
+  paper.view.center = oldCenter;
+  paper.view.update();
+  var a = document.createElement('a');
+  a.download = 'stillness-coloring.png';
+  a.href = exp.toDataURL('image/png');
+  a.click();
+  toast('PNG saved!');
+}
+
 export function setupExport(cvs) {
-  document.getElementById('x-png').onclick = function () {
-    var exp = document.createElement('canvas');
-    exp.width = SZ; exp.height = SZ;
-    var expCtx = exp.getContext('2d');
-    expCtx.fillStyle = 'white'; expCtx.fillRect(0, 0, SZ, SZ);
-    var oldZoom = paper.view.zoom, oldCenter = paper.view.center.clone();
-    var oldSize = paper.view.viewSize.clone();
-    paper.view.viewSize = new paper.Size(SZ, SZ);
-    paper.view.zoom = 1;
-    paper.view.center = new paper.Point(SZ / 2, SZ / 2);
-    paper.view.update();
-    expCtx.drawImage(cvs, 0, 0, SZ, SZ);
-    paper.view.viewSize = oldSize;
-    paper.view.zoom = oldZoom;
-    paper.view.center = oldCenter;
-    paper.view.update();
-    var a = document.createElement('a');
-    a.download = 'stillness-coloring.png';
-    a.href = exp.toDataURL('image/png');
-    a.click();
-    toast('PNG saved!');
-  };
+  document.getElementById('x-png').onclick = function () { savePng(cvs); };
 
   document.getElementById('x-svg').onclick = function () {
     var svg = paper.project.exportSVG({ asString: true });

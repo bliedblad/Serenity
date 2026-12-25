@@ -33,7 +33,7 @@ body{
 }
 .header-cluster{
   display:flex;align-items:center;justify-content:center;gap:2px;
-  flex:1;min-width:0;flex-wrap:wrap
+  flex:1;min-width:0;flex-wrap:nowrap
 }
 .tb,.sbtn,.xbtn,.pbtn{
   font-family:inherit;cursor:pointer;border-radius:10px;border:1px solid transparent;
@@ -43,11 +43,6 @@ body{
 .tb.active,.sbtn.active,.pbtn.active{background:rgba(61,90,76,.12);color:var(--accent);border-color:rgba(61,90,76,.25)}
 .sep{width:1px;height:22px;background:var(--line);margin:0 4px}
 #zoom-pct{font-size:11px;color:var(--ink-soft);padding:0 6px}
-#mode-tray{
-  left:calc(12px + env(safe-area-inset-left));
-  top:calc(68px + env(safe-area-inset-top));
-  width:188px;padding:10px
-}
 #color-dock{position:fixed}
 .studio-tray{
   left:calc(12px + env(safe-area-inset-left));
@@ -98,7 +93,7 @@ body{
 .sbtn{background:rgba(255,255,255,.4);border-color:var(--line)}
 .xbtn{width:100%;background:var(--accent);border:none;color:#f7f1e6;margin-top:6px}
 .xbtn.sec{background:transparent;border:1px solid var(--line);color:var(--ink)}
-#brush-cfg,#pencil-cfg,#grad-cfg,#draw-cfg{display:none}
+#brush-cfg,#pencil-cfg,#grad-cfg,#draw-cfg,#eraser-cfg{display:none}
 #fill-cfg{display:block}
 #grad-preview{width:100%;height:16px;border-radius:8px;border:1px solid var(--line);margin:8px 0}
 .grad-colors{display:flex;gap:6px;align-items:center}
@@ -110,7 +105,7 @@ body{
 .gallery-thumb{aspect-ratio:1;border-radius:8px;cursor:pointer;border:1px solid var(--line);object-fit:cover;width:100%}
 .gallery-del{position:absolute;top:3px;right:3px;width:18px;height:18px;border-radius:50%;background:#a0281c;color:#fff;border:none;cursor:pointer}
 #toast{
-  position:fixed;bottom:92px;left:50%;transform:translateX(-50%) translateY(50px);
+  position:fixed;bottom:calc(92px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%) translateY(50px);
   background:var(--accent);color:#f7f1e6;padding:8px 16px;border-radius:999px;font-size:13px;
   opacity:0;transition:all .25s;pointer-events:none;z-index:40
 }

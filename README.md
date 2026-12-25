@@ -31,7 +31,7 @@ Built for stillness. Open it when the day feels loud.
 | **Watercolor** | `W` | Soft wet wash with feathered edges, pigment pooling, and translucent layering |
 | **Eraser** | `E` | Reset filled regions or remove drawn strokes |
 
-Sketch and Crayon live as Fill types, using the dry-grain textures from those media. **Stay in lines**, **Stylus only**, and **Music** live as toggles in the hamburger menu’s Options section, along with music volume. Stay in lines applies to Pen, Pencil, and Watercolor.
+Sketch and Crayon live as Fill types, using the dry-grain textures from those media. Drawing tools sit in a fly-out on the bottom bar. **Stay in lines**, **Stylus only**, and **Music** live as toggles in the header Settings menu, along with music volume. Stay in lines applies to Pen, Pencil, and Watercolor.
 
 ### 🧩 10 Coloring Patterns
 - **Mandala** — 12-fold symmetry with 200+ fillable regions across 6 concentric rings
