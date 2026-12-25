@@ -12,63 +12,87 @@ import { setupTools } from './tools.js';
 import { setupExport, shareAsImage, shareAsUrl, saveToGallery } from './export.js';
 import LZString from 'lz-string';
 
-// Paper.js setup
-const cvs = setupCanvas();
-resizeCanvas();
-window.addEventListener('resize', function () {
+function launch() {
+  return window.stillnessLaunch || {
+    assets: function () {},
+    ready: function () {},
+    fail: function () {}
+  };
+}
+
+try {
+  launch().assets();
+
+  // Paper.js setup
+  const cvs = setupCanvas();
   resizeCanvas();
-  zoomToFit();
-});
+  window.addEventListener('resize', function () {
+    resizeCanvas();
+    zoomToFit();
+  });
 
-// Initialize default colors
-S.color = new paper.Color(PALETTE[0]);
-S.gc1 = new paper.Color(PALETTE[0]);
-S.gc2 = new paper.Color(PALETTE[0]);
+  // Initialize default colors
+  S.color = new paper.Color(PALETTE[0]);
+  S.gc1 = new paper.Color(PALETTE[0]);
+  S.gc2 = new paper.Color(PALETTE[0]);
 
-// Wire up UI
-setupUI();
-setupTools(cvs);
-setupZoomPan(cvs, S);
-setupExport(cvs);
+  // Wire up UI
+  setupUI();
+  setupTools(cvs);
+  setupZoomPan(cvs, S);
+  setupExport(cvs);
 
-// Undo/redo toolbar buttons
-document.getElementById('undo-btn').onclick = doUndo;
-document.getElementById('redo-btn').onclick = doRedo;
-document.getElementById('save-gallery').onclick = function () {
-  saveToGallery(cvs);
-  renderGallery();
-};
+  // Undo/redo toolbar buttons
+  document.getElementById('undo-btn').onclick = doUndo;
+  document.getElementById('redo-btn').onclick = doRedo;
+  document.getElementById('save-gallery').onclick = function () {
+    saveToGallery(cvs);
+    renderGallery();
+  };
 
-// Share buttons
-document.getElementById('x-share-img').onclick = function () { shareAsImage(cvs); };
-document.getElementById('x-share-url').onclick = shareAsUrl;
+  // Share buttons
+  document.getElementById('x-share-img').onclick = function () { shareAsImage(cvs); };
+  document.getElementById('x-share-url').onclick = shareAsUrl;
 
-// Init
-cvs.style.cursor = 'crosshair';
-updUndoUI();
+  // Init
+  cvs.style.cursor = 'crosshair';
+  updUndoUI();
 
-// Load shared artwork from URL hash, or default pattern
-(function () {
-  var hash = window.location.hash;
-  if (hash && hash.indexOf('#art=') === 0) {
-    try {
-      var compressed = hash.slice(5);
-      var json = LZString.decompressFromEncodedURIComponent(compressed);
-      if (json) {
-        paper.project.clear();
-        paper.project.importJSON(json);
-        restoreLayers();
-        zoomToFit();
-        history.replaceState(null, '', window.location.pathname);
-      } else {
+  // Load shared artwork from URL hash, or default pattern
+  (function () {
+    var hash = window.location.hash;
+    if (hash && hash.indexOf('#art=') === 0) {
+      try {
+        var compressed = hash.slice(5);
+        var json = LZString.decompressFromEncodedURIComponent(compressed);
+        if (json) {
+          paper.project.clear();
+          paper.project.importJSON(json);
+          restoreLayers();
+          zoomToFit();
+          history.replaceState(null, '', window.location.pathname);
+        } else {
+          loadPattern(0);
+        }
+      } catch (e) {
         loadPattern(0);
       }
-    } catch (e) {
+    } else {
       loadPattern(0);
     }
-  } else {
-    loadPattern(0);
-  }
-})();
+  })();
 
-setHandpanVolume(S.vol);
+  setHandpanVolume(S.vol);
+
+  if (paper.view) paper.view.update();
+  launch().ready();
+} catch (err) {
+  launch().fail(err);
+  throw err;
+}
+
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function () {});
+  });
+}

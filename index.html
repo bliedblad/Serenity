@@ -4,13 +4,108 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#efe8dc">
 <title>Stillness — Coloring Book</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='%236c63ff'/></svg>">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="stylesheet" href="./fonts/fonts.css">
+<style>
+  html,body{background:#efe8dc}
+  #stillness_loading{
+    position:fixed;inset:0;z-index:100;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:18px;padding:32px 24px;box-sizing:border-box;
+    background:#efe8dc;color:#2c2a28;
+    font:14px 'Nunito Sans',sans-serif;
+    transition:opacity 300ms ease;
+  }
+  #stillness_loading.done{opacity:0;pointer-events:none}
+  #stillness_loading img{
+    width:min(28vmin,112px);height:auto;border-radius:24px;
+    background:#f7f1e6;
+    box-shadow:0 10px 30px rgba(60,48,32,.08), 0 0 0 1px rgba(44,42,40,.08)
+  }
+  #stillness_loading h1{
+    margin:0;font-family:Fraunces,Georgia,serif;font-weight:600;
+    font-size:28px;letter-spacing:.01em
+  }
+  #stillness_loading p{
+    margin:0;min-height:1.4em;text-align:center;max-width:90vw;
+    color:rgba(44,42,40,.72)
+  }
+  #stillness_progress{
+    width:min(70vw,320px);height:6px;border-radius:3px;
+    background:rgba(44,42,40,.12);overflow:hidden
+  }
+  #stillness_progress>div{
+    width:8%;height:100%;border-radius:3px;background:#3d5a4c;
+    transition:width 280ms ease
+  }
+  #stillness_progress[hidden]{display:none}
+</style>
 </head>
 <body>
+
+<div id="stillness_loading">
+  <img src="./apple-touch-icon.png" alt="" width="112" height="112">
+  <h1>Stillness</h1>
+  <div id="stillness_progress" role="progressbar" aria-label="Loading Stillness" aria-valuemin="0" aria-valuemax="100" aria-valuenow="8"><div></div></div>
+  <p id="stillness_progress_text" role="status">Loading…</p>
+</div>
+<script>
+(function () {
+  var overlay = document.getElementById('stillness_loading');
+  var bar = document.getElementById('stillness_progress');
+  var fill = bar && bar.firstElementChild;
+  var text = document.getElementById('stillness_progress_text');
+  var failed = false;
+  var finished = false;
+  function setProgress(pct, label) {
+    if (failed || finished) return;
+    if (fill) fill.style.width = pct + '%';
+    if (bar) bar.setAttribute('aria-valuenow', String(Math.round(pct)));
+    if (text && label) text.textContent = label;
+  }
+  function fail(err) {
+    if (finished || !overlay || !overlay.isConnected) return;
+    failed = true;
+    if (bar) bar.hidden = true;
+    var why = String(err && err.message ? err.message : err || 'Unexpected error').replace(/\.+$/, '');
+    if (text) text.textContent = 'Stillness failed to start: ' + why + '. Reload the page to try again.';
+  }
+  function dismiss() {
+    if (!overlay || finished) return;
+    finished = true;
+    overlay.classList.add('done');
+    var remove = function () { if (overlay && overlay.parentNode) overlay.parentNode.removeChild(overlay); };
+    overlay.addEventListener('transitionend', remove);
+    setTimeout(remove, 320);
+  }
+  window.stillnessLaunch = {
+    html: function () { setProgress(18, 'Loading…'); },
+    assets: function () { setProgress(62, 'Preparing canvas…'); },
+    ready: function () {
+      setProgress(100, 'Starting…');
+      var fade = function () { dismiss(); };
+      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(function () { requestAnimationFrame(fade); });
+      setTimeout(fade, 250);
+    },
+    fail: fail
+  };
+  setProgress(18, 'Loading…');
+  addEventListener('error', function (e) {
+    if (e.target && (e.target.tagName === 'SCRIPT' || e.target.tagName === 'LINK')) {
+      fail('A required file did not load');
+      return;
+    }
+    if (e.error || e.message) fail(e.error || e.message);
+  }, true);
+  addEventListener('unhandledrejection', function (e) { fail(e.reason); });
+})();
+</script>
 
 <div id="canvas-wrap" role="main">
   <canvas id="canvas"></canvas>

@@ -165,7 +165,8 @@ src/
 | Audio | Web Audio API | Synthesized ambient sounds (no audio files needed) |
 | Sharing | [LZ-String](https://github.com/pieroxy/lz-string) | URL-safe compression for shareable artwork links |
 | UI | Vanilla CSS + JS | Dark-mode interface, responsive layout |
-| Fonts | [Inter](https://fonts.google.com/specimen/Inter) (Google Fonts) | Clean, modern typography |
+| Fonts | Self-hosted Fraunces and Nunito Sans | Offline-identical typography with no Google Fonts request |
+| Offline | Service worker + web app manifest | Instant Home Screen launches and a calm offline fallback |
 
 ### How Patterns Work
 Each pattern is a generator function that creates **Paper.js closed paths** — every enclosed region is an individually clickable and fillable item. The fill tool uses Paper.js `hitTest()` for precise vector hit-testing (no pixel scanning), which means fills are instant and crisp at any zoom level.
