@@ -6,8 +6,8 @@ import { toast, updateColorUI, setTool } from './ui.js';
 import { rememberColor } from './color-picker.js';
 import { paperColorToHex } from './color-utils.js';
 import {
-  findRegionOverlays, createPencilFill,
-  startPencilStroke, extendPencilStroke, finishPencilStroke, cancelPencilStroke
+  findRegionOverlays, createPencilFill, createCrayonFill,
+  startMediaStroke, extendPencilStroke, finishPencilStroke, cancelPencilStroke
 } from './pencil.js';
 
 function hitFillable(point) {
@@ -68,7 +68,7 @@ function cancelTentative() {
 function isDrawPointer(ev) {
   if (ev.pointerType === 'pen') return true;
   if (ev.pointerType === 'mouse') return true;
-  if (ev.pointerType === 'touch') return !S.pencilOnly;
+  if (ev.pointerType === 'touch') return !S.stylusOnly;
   return true;
 }
 
@@ -103,10 +103,14 @@ export function setupTools(cvs) {
     pointers[ev.pointerId] = ev;
     if (ev.pointerType === 'pen') {
       S.penSeen = true;
-      if (!S.pencilOnly) {
+      if (!S.stylusOnly) {
+        S.stylusOnly = true;
         S.pencilOnly = true;
-        var tog = document.getElementById('pencil-only');
-        if (tog) tog.classList.add('active');
+        var tog = document.getElementById('stylus-only');
+        if (tog) {
+          tog.classList.add('active');
+          tog.setAttribute('aria-pressed', 'true');
+        }
       }
     }
 
@@ -117,7 +121,7 @@ export function setupTools(cvs) {
       return;
     }
 
-    if (ev.pointerType === 'touch' && S.pencilOnly) {
+    if (ev.pointerType === 'touch' && S.stylusOnly) {
       cancelTentative();
       fingerPan = { x: ev.clientX, y: ev.clientY, id: ev.pointerId };
       ev.preventDefault();
@@ -173,34 +177,43 @@ export function setupTools(cvs) {
       if (item) {
         if (S.fillStyle === 'pencil') {
           paintRegion(item, S.color.clone(), function () { return createPencilFill(item, S.color); });
+        } else if (S.fillStyle === 'crayon') {
+          paintRegion(item, S.color.clone(), function () { return createCrayonFill(item, S.color); });
+        } else if (S.fillStyle === 'gradient') {
+          S.gradItem = item; S.gradPt = pt;
+          return;
         } else {
           paintRegion(item, S.color.clone(), null);
         }
         rememberColor(paperColorToHex(S.color));
       }
     } else if (S.tool === 'brush') {
-      layers.brushLayer.activate();
-      S.brushPath = new paper.Path({
-        strokeColor: S.color.clone(),
-        strokeWidth: S.brushSz,
-        strokeCap: 'round', strokeJoin: 'round',
-        opacity: S.brushOp
-      });
-      S.brushPath.add(pt);
-      layers.patLayer.activate();
-    } else if (S.tool === 'pencil') {
+      if (S.stayInLines) {
+        var bRegion = hitFillable(pt);
+        if (!bRegion) { toast('Start inside a region'); return; }
+        S.pencilStroke = startMediaStroke(bRegion, pt, S.color, S.brushSz, true, 'brush');
+      } else {
+        layers.brushLayer.activate();
+        S.brushPath = new paper.Path({
+          strokeColor: S.color.clone(),
+          strokeWidth: S.brushSz,
+          strokeCap: 'round', strokeJoin: 'round',
+          opacity: S.brushOp
+        });
+        S.brushPath.add(pt);
+        layers.patLayer.activate();
+      }
+    } else if (S.tool === 'pencil' || S.tool === 'crayon' || S.tool === 'watercolor') {
       var region = hitFillable(pt);
       if (S.stayInLines && !region) {
         toast('Start inside a region');
         return;
       }
-      S.pencilStroke = startPencilStroke(region, pt, S.color, S.pencilSz, S.stayInLines);
-    } else if (S.tool === 'gradient') {
-      var gItem = hitFillable(pt);
-      if (gItem) { S.gradItem = gItem; S.gradPt = pt; }
+      var size = S.tool === 'crayon' ? S.crayonSz : S.tool === 'watercolor' ? S.waterSz : S.pencilSz;
+      S.pencilStroke = startMediaStroke(region, pt, S.color, size, S.stayInLines, S.tool);
     } else if (S.tool === 'eraser') {
       var pencilHit = layers.patLayer.hitTest(pt, { fill: true, tolerance: 2 });
-      if (pencilHit && pencilHit.item && pencilHit.item.data && (pencilHit.item.data.pencilFill || pencilHit.item.data.pencilStroke)) {
+      if (pencilHit && pencilHit.item && pencilHit.item.data && (pencilHit.item.data.mediaFill || pencilHit.item.data.mediaStroke || pencilHit.item.data.pencilFill || pencilHit.item.data.pencilStroke)) {
         pushUndo(new BrushCmd(pencilHit.item, pencilHit.item.parent));
         pencilHit.item.remove(); return;
       }
@@ -234,7 +247,7 @@ export function setupTools(cvs) {
       return;
     }
     if (S.tool === 'brush' && S.brushPath) S.brushPath.add(pt);
-    if (S.tool === 'pencil' && S.pencilStroke) extendPencilStroke(S.pencilStroke, pt);
+    if (S.pencilStroke) extendPencilStroke(S.pencilStroke, pt);
   }
 
   function handleUp(pt) {
@@ -244,12 +257,12 @@ export function setupTools(cvs) {
       pushUndo(new BrushCmd(S.brushPath, layers.brushLayer));
       rememberColor(paperColorToHex(S.color));
       S.brushPath = null;
-    } else if (S.tool === 'pencil' && S.pencilStroke) {
+    } else if (S.pencilStroke) {
       var raster = finishPencilStroke(S.pencilStroke);
       if (raster) pushUndo(new BrushCmd(raster, raster.parent || layers.brushLayer));
       rememberColor(paperColorToHex(S.color));
       S.pencilStroke = null;
-    } else if (S.tool === 'gradient' && S.gradItem) {
+    } else if (S.tool === 'fill' && S.fillStyle === 'gradient' && S.gradItem) {
       var item = S.gradItem, from = S.gradPt, to = pt;
       var ends = gradientEndpoints(item, from, to);
       var newC = new paper.Color({
@@ -278,7 +291,9 @@ export function setupTools(cvs) {
     if (e.key === 'f' || e.key === 'F') setTool('fill');
     if (e.key === 'b' || e.key === 'B') setTool('brush');
     if (e.key === 'p' || e.key === 'P') setTool('pencil');
-    if (e.key === 'g' || e.key === 'G') setTool('gradient');
+    if (e.key === 'c' || e.key === 'C') setTool('crayon');
+    if (e.key === 'w' || e.key === 'W') setTool('watercolor');
+    if (e.key === 'g' || e.key === 'G') { setTool('fill'); S.fillStyle = 'gradient'; setTool('fill'); }
     if (e.key === 'e' || e.key === 'E') setTool('eraser');
     if (e.key === 'i' || e.key === 'I') setTool('eyedropper');
     if (e.key === '0') zoomToFit();

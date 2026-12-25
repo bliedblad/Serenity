@@ -25,9 +25,10 @@ Built for stillness. Open it when the day feels loud.
 ### 🖌️ Tools
 | Tool | Shortcut | Description |
 |------|----------|-------------|
-| **Fill** | `F` | Click any region to flood-fill with Solid or Crayon / Colored Pencil |
-| **Gradient** | `G` | Apply linear or radial gradients with start/end stops, swap, and angle |
-| **Pencil** | `P` | Dry colored-pencil strokes; Stay in lines clips to the starting region, Free-draw does not |
+| **Fill** | `F` | Flood-fill with Solid, Pencil, Crayon, or Gradient |
+| **Pencil** | `P` | Fine dry colored-pencil strokes that build up with each pass |
+| **Crayon** | `C` | Coarser wax-crayon strokes with broken edges |
+| **Wash** | `W` | Soft watercolor wash, kept separate from Pencil |
 | **Brush** | `B` | Freehand drawing with adjustable size and opacity |
 | **Eraser** | `E` | Reset filled regions or remove brush strokes |
 | **Eyedropper** | `I` | Sample any color from the canvas |
