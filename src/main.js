@@ -23,7 +23,7 @@ window.addEventListener('resize', function () {
 // Initialize default colors
 S.color = new paper.Color(PALETTE[0]);
 S.gc1 = new paper.Color(PALETTE[0]);
-S.gc2 = new paper.Color(PALETTE[4]);
+S.gc2 = new paper.Color(PALETTE[0]);
 
 // Wire up UI
 setupUI();

@@ -98,15 +98,48 @@ async function runViewport(browser, name, viewport) {
   assert(ui.swatchCount === 15, name + ' expected 15 swatches, got ' + ui.swatchCount);
   assert(ui.hasPicker && ui.hasThemes, name + ' missing picker or Themes');
   assert(ui.toolBtnLeft < ui.firstSwatchLeft, name + ' tool button is not left of colors');
-  const swatchFit = await page.evaluate(() => {
+  const footer = await page.evaluate(() => {
+    const dock = document.getElementById('color-dock').getBoundingClientRect();
     const tool = document.getElementById('tool-btn').getBoundingClientRect();
     const picker = document.getElementById('wheel-toggle').getBoundingClientRect();
-    return [...document.querySelectorAll('#col-grid .swatch')].every((el) => {
-      const r = el.getBoundingClientRect();
-      return r.left >= tool.right - 1 && r.right <= picker.left + 1 && r.width >= 20;
-    });
+    const themes = document.getElementById('themes-toggle').getBoundingClientRect();
+    const cluster = document.querySelector('.palette-cluster').getBoundingClientRect();
+    const swatch = document.querySelector('#col-grid .swatch').getBoundingClientRect();
+    const label = document.getElementById('tool-btn-label');
+    const icon = document.getElementById('tool-btn-icon').getBoundingClientRect();
+    const nameRow = document.getElementById('color-name');
+    const well = document.querySelector('.well');
+    const leftGap = cluster.left - dock.left;
+    const rightGap = dock.right - cluster.right;
+    return {
+      swatchFit: [...document.querySelectorAll('#col-grid .swatch')].every((el) => {
+        const r = el.getBoundingClientRect();
+        return r.left >= tool.right - 1 && r.right <= picker.left + 1 && r.width >= 20;
+      }),
+      themesBesideWheel: themes.left - picker.right < 20 && themes.left >= picker.right - 1,
+      themesLabel: document.getElementById('themes-toggle').textContent.trim(),
+      toolHorizontal: label.getBoundingClientRect().left >= icon.right - 1,
+      toolSlightlyTaller: tool.height <= swatch.height + 10,
+      noStaticName: !nameRow && !well,
+      centered: Math.abs(leftGap - rightGap) < 8,
+      leftGap,
+      rightGap,
+      toolCenterY: tool.top + tool.height / 2,
+      themeCenterY: themes.top + themes.height / 2,
+      dockCenterY: dock.top + dock.height / 2,
+      dockHeight: dock.height
+    };
   });
-  assert(swatchFit, name + ' pigment swatches overlap the tool button or picker');
+  assert(footer.swatchFit, name + ' pigment swatches overlap the tool button or picker');
+  assert(footer.themesBesideWheel, name + ' COLOR THEME is not beside the rainbow wheel');
+  assert(footer.themesLabel.toUpperCase() === 'COLOR THEME', name + ' theme button label: ' + footer.themesLabel);
+  assert(footer.toolHorizontal, name + ' tool button text is not to the right of the icon');
+  assert(footer.toolSlightlyTaller, name + ' tool button is too tall compared with swatches');
+  assert(footer.noStaticName, name + ' static color-name row is still present');
+  assert(footer.centered, name + ' footer controls are not centered: ' + JSON.stringify(footer));
+  assert(footer.leftGap >= 14 && footer.rightGap >= 14, name + ' footer controls sit too close to the screen edges: ' + JSON.stringify(footer));
+  assert(Math.abs(footer.toolCenterY - footer.dockCenterY) < 6, name + ' tool button is not vertically centered');
+  assert(Math.abs(footer.themeCenterY - footer.dockCenterY) < 6, name + ' COLOR THEME is not vertically centered');
   assert(!ui.overflowX, name + ' horizontal overflow');
   assert(!ui.clipped, name + ' bottom bar controls clipped');
   assert(!ui.hamburger && !ui.sidebar, name + ' hamburger or drawer still present');
@@ -116,7 +149,17 @@ async function runViewport(browser, name, viewport) {
   assert(!ui.headerOverflow, name + ' header overflowed');
   assert(ui.stayInSettings, name + ' Stay in lines missing from Settings');
 
+  await page.click('#col-grid .swatch:nth-child(3)');
+  await sleep(80);
+  const balloon = await page.evaluate(() => {
+    const toast = document.getElementById('toast');
+    return { show: toast.classList.contains('show'), text: toast.textContent.trim() };
+  });
+  assert(balloon.show && balloon.text, name + ' color balloon did not appear: ' + JSON.stringify(balloon));
   await page.screenshot({ path: ART + '/toolbar-' + name + '.png' });
+  await sleep(2000);
+  const balloonGone = await page.$eval('#toast', (el) => !el.classList.contains('show'));
+  assert(balloonGone, name + ' color balloon did not hide');
 
   await openFlyout(page);
   const fly = await page.evaluate(() => {
@@ -155,13 +198,17 @@ async function runViewport(browser, name, viewport) {
   }
 
   await pickTool(page, 'fill');
-  await page.click('[data-fill="gradient"]');
-  const grad = await page.$eval('#grad-cfg', (el) => getComputedStyle(el).display !== 'none');
-  assert(grad, name + ' Gradient stops missing');
-  await page.click('[data-fill="solid"]');
-  await page.click('[data-fill="sketch"]');
-  await page.click('[data-fill="crayon"]');
-  await page.click('[data-fill="solid"]');
+  const fillUi = await page.evaluate(() => ({
+    modes: document.querySelectorAll('[data-fill]').length,
+    sketch: !!document.querySelector('[data-fill="sketch"]'),
+    crayon: !!document.querySelector('[data-fill="crayon"]'),
+    grad: getComputedStyle(document.getElementById('grad-cfg')).display !== 'none',
+    start: !!document.getElementById('gc1'),
+    end: !!document.getElementById('gc2'),
+    preview: !!document.getElementById('grad-preview')
+  }));
+  assert(fillUi.modes === 0 && !fillUi.sketch && !fillUi.crayon, name + ' Fill still has mode buttons');
+  assert(fillUi.grad && fillUi.start && fillUi.end && fillUi.preview, name + ' Gradient options missing');
 
   await clickCanvasCenter(page);
   await sleep(200);

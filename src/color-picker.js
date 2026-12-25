@@ -9,9 +9,8 @@ var sampling = false;
 var sampleReturnTool = 'fill';
 
 function activeHex() {
-  if (S.tool === 'fill' && S.fillStyle === 'gradient') {
-    return paperColorToHex(S.gcSel === 1 ? S.gc1 : S.gc2);
-  }
+  if (S.tool === 'fill' && S.gcSel === 1) return paperColorToHex(S.gc1);
+  if (S.tool === 'fill' && S.gcSel === 2) return paperColorToHex(S.gc2);
   return paperColorToHex(S.color);
 }
 
@@ -62,7 +61,7 @@ export function applyTheme(name) {
   setPalette(THEMES[name]);
   S.color = new paper.Color(PALETTE[0]);
   S.gc1 = S.color.clone();
-  S.gc2 = new paper.Color(PALETTE[4] || PALETTE[1] || PALETTE[0]);
+  S.gc2 = S.color.clone();
   buildPaletteGrid();
   document.querySelectorAll('#theme-grid .sbtn, #themes-pop .sbtn').forEach(function (x) {
     x.classList.toggle('active', x.dataset.theme === name || x.textContent === name);
@@ -90,16 +89,8 @@ export function syncPickerUI(fromState) {
   var hex = fromState ? activeHex() : (normalizeHex(activeHex()) || activeHex());
   var name = colorNameForHex(hex);
   var swatch = document.getElementById('color-swatch');
-  var nameEl = document.getElementById('color-name');
   var custom = name === 'Custom';
   if (swatch) swatch.style.background = hex;
-  if (nameEl) {
-    if (S.tool === 'fill' && S.fillStyle === 'gradient') {
-      nameEl.textContent = (S.gcSel === 1 ? 'Start · ' : 'End · ') + name;
-    } else {
-      nameEl.textContent = name;
-    }
-  }
   document.querySelectorAll('#col-grid .cs').forEach(function (el) {
     var on = (el.dataset.c || '').toLowerCase() === hex;
     el.classList.toggle('active', on);
@@ -113,11 +104,6 @@ export function syncPickerUI(fromState) {
   }
   if (input && document.activeElement !== input) {
     input.value = custom ? hex : CUSTOM_DEFAULT;
-  }
-  var hint = document.getElementById('picker-target');
-  if (hint) {
-    if (S.tool === 'fill' && S.fillStyle === 'gradient') hint.textContent = S.gcSel === 1 ? 'Start color' : 'End color';
-    else hint.textContent = name;
   }
 }
 
@@ -204,6 +190,13 @@ export function setupColorPicker(changeHandler) {
       closePops(open ? 'themes-pop' : null);
       themesPop.hidden = !open;
       themesToggle.classList.toggle('on', open);
+      if (open) {
+        var dock = document.getElementById('color-dock');
+        var br = themesToggle.getBoundingClientRect();
+        var dr = dock.getBoundingClientRect();
+        themesPop.style.right = Math.max(8, dr.right - br.right) + 'px';
+        themesPop.style.left = 'auto';
+      }
     });
   }
 

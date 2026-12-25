@@ -127,7 +127,6 @@ export const S = {
   brushSz: 5, brushOp: 1,
   pencilSz: 12,
   waterSz: 18,
-  fillStyle: 'solid',
   stayInLines: true,
   stylusOnly: false,
   pencilOnly: false,
@@ -140,5 +139,5 @@ export const S = {
   penClip: null,
   pencilStroke: null,
   drawLast: null,
-  gcSel: 1,
+  gcSel: 0,
 };
