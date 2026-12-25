@@ -91,9 +91,6 @@ Save your colored artworks to a personal gallery stored in your browser. Browse,
 - Full keyboard navigation
 - `prefers-reduced-motion` support — animations gracefully step aside
 
-### 🎓 Onboarding
-A gentle guided tutorial welcomes first-time visitors, introducing tools, patterns, and the art of doing nothing in particular.
-
 ### 💾 Save & Export
 - **PNG** — Rasterized export at 800×800
 - **SVG** — Lossless vector export (editable in Illustrator/Inkscape)
@@ -142,7 +139,6 @@ src/
 ├── state.js          # App state, gallery, sharing (LZ-String)
 ├── export.js         # PNG / SVG export
 ├── undo.js           # Command-pattern undo/redo
-├── onboarding.js     # First-visit guided tutorial
 ├── patterns/
 │   ├── index.js      # Pattern registry
 │   ├── helpers.js    # Shared geometry utilities
@@ -160,8 +156,7 @@ src/
     ├── main.css      # Core layout & dark-mode theme
     ├── sidebar.css   # Sidebar & palette styles
     ├── toolbar.css   # Toolbar controls
-    ├── mobile.css    # Responsive / touch overrides
-    └── onboarding.css
+    └── mobile.css    # Responsive / touch overrides
 ```
 
 | Layer | Technology | Purpose |

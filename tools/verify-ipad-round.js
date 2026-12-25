@@ -32,8 +32,6 @@ async function openApp(page) {
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error' && !m.text().includes('favicon')) errors.push(m.text()); });
   await page.goto(URL, { waitUntil: 'networkidle0', timeout: 30000 });
-  await page.evaluate(() => localStorage.setItem('stillness-onboarded', '1'));
-  await page.reload({ waitUntil: 'networkidle0' });
   await sleep(700);
   return errors;
 }
