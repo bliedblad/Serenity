@@ -8,7 +8,7 @@ function named(list) {
 
 /** Default palette matches watercolor-playground exactly: 15 named pigments. */
 export const THEMES = {
-  Watercolor: named([
+  Default: named([
     ['Hansa Yellow', '#f6d409'],
     ['New Gamboge', '#f0a202'],
     ['Pyrrol Scarlet', '#e0301e'],
@@ -79,14 +79,14 @@ export const THEMES = {
 };
 
 export const THEME_SHORT = {
-  Watercolor: 'Watercolor',
+  Default: 'Default',
   Spring: 'Spring',
   Autumn: 'Autumn',
   Winter: 'Winter'
 };
 
-export let PALETTE = THEMES.Watercolor.map(function (e) { return e.hex; });
-export let PALETTE_NAMES = THEMES.Watercolor.map(function (e) { return e.name; });
+export let PALETTE = THEMES.Default.map(function (e) { return e.hex; });
+export let PALETTE_NAMES = THEMES.Default.map(function (e) { return e.name; });
 
 export function setPalette(entries) {
   PALETTE.length = 0;
@@ -120,7 +120,7 @@ export const SND_NAMES = ['Chimes','Wind','Birds','Ocean','Rain','Crystal','Harp
 export const S = {
   tool: 'fill',
   color: null,
-  theme: 'Watercolor',
+  theme: 'Default',
   gc1: null, gc2: null,
   gradType: 'linear',
   gradAngle: 90,

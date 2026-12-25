@@ -25,7 +25,7 @@
 .swatches::-webkit-scrollbar{display:none}
 #col-grid{display:flex;gap:6px;flex:0 0 auto}
 .swatch,.cs{
-  flex:0 0 auto;width:30px;height:30px;padding:0;
+  flex:0 0 auto;flex-shrink:0;width:30px;height:30px;padding:0;
   border-radius:47% 53% 50% 50% / 52% 48% 52% 48%;
   border:1px solid rgba(42,42,51,.12);
   cursor:pointer;position:relative;
@@ -36,12 +36,18 @@
   transform:translateY(-3px) scale(1.08);
   box-shadow:0 0 0 2px #f6f3ec, 0 0 0 3px rgba(42,42,51,.6)
 }
-.swatch.custom{
+.swatch.custom,#wheel-toggle{
   display:block;overflow:hidden;
+  flex:0 0 auto;flex-shrink:0;
+  width:30px;height:30px;min-width:30px;min-height:30px;
+  aspect-ratio:1 / 1;
+  border-radius:50%;
+  box-sizing:border-box;
   background:conic-gradient(from 30deg,#e0301e,#f6d409,#4f7d2a,#0e5a9c,#4b2c7a,#d0306a,#e0301e)
 }
-.swatch.custom input{
+.swatch.custom input,#wheel-toggle input{
   opacity:0;position:absolute;inset:0;width:100%;height:100%;
+  min-width:0;min-height:0;max-width:100%;max-height:100%;
   cursor:pointer;border:0;padding:0
 }
 #themes-toggle{
@@ -65,7 +71,8 @@
 .themes-pop[hidden]{display:none !important}
 .themes-pop .sbtn{
   width:100%;
-  text-align:left;
+  display:flex;align-items:center;justify-content:center;
+  text-align:center;
   background:#fffdf8;
   color:#2c2a28;
   border:1px solid rgba(44,42,40,.16);
@@ -87,8 +94,7 @@
   }
   .palette-cluster{gap:10px}
   .swatches{padding:8px}
-  .swatch,.cs{width:28px;height:28px}
-  #themes-toggle{height:28px}
+  #themes-toggle{height:30px}
 }
 @media(max-width:820px){
   #color-dock.palette-bar{
@@ -96,12 +102,15 @@
   }
   .palette-cluster{gap:10px}
   .swatches{padding:8px}
-  .swatch,.cs{width:24px;height:24px}
-  #col-grid,.swatches{gap:4px}
-  #themes-toggle{height:24px;padding:0 8px}
+  #themes-toggle{height:30px;padding:0 8px}
+}
+@media(max-width:767px){
+  .swatches{justify-content:flex-start}
 }
 @media(max-width:640px){
-  .swatch,.cs{width:26px;height:26px}
+  .swatch,.cs,.swatch.custom,#wheel-toggle{
+    width:26px;height:26px;min-width:26px;min-height:26px
+  }
   #col-grid{gap:4px}
   .swatches{gap:4px;justify-content:flex-start}
 }

@@ -30,6 +30,7 @@ async function openApp(page) {
     if (m.type() === 'error' && !m.text().includes('favicon')) errors.push(m.text());
   });
   await page.goto(URL, { waitUntil: 'networkidle0', timeout: 30000 });
+  await page.waitForFunction(() => !document.getElementById('stillness_loading'), { timeout: 15000 });
   await sleep(700);
   return errors;
 }
@@ -97,7 +98,7 @@ await page.click('#themes-toggle');
 const themesOpen = await page.$eval('#themes-pop', (el) => !el.hidden);
 if (!themesOpen) throw new Error('Themes popover did not open');
 const themeLabels = await page.$$eval('#themes-pop .sbtn', (els) => els.map((e) => e.textContent));
-if (themeLabels.join() !== 'Watercolor,Spring,Autumn,Winter') throw new Error('Theme labels: ' + themeLabels);
+if (themeLabels.join() !== 'Default,Spring,Autumn,Winter') throw new Error('Theme labels: ' + themeLabels);
 
 await page.evaluate(() => {
   [...document.querySelectorAll('#themes-pop .sbtn')].find((b) => b.textContent === 'Spring').click();

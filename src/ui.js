@@ -1,7 +1,7 @@
 import paper from 'paper';
 import { S, PAT_NAMES, colorNameForHex } from './state.js';
 import { layers, zoomToFit, rebuildOutlines } from './canvas.js';
-import { undo, redo, updUndoUI, ClearCmd, pushUndo } from './undo.js';
+import { undo, redo, updUndoUI } from './undo.js';
 import { generators } from './patterns/index.js';
 import { toggleHandpan, setHandpanVolume, unlockHandpan } from './handpan.js';
 import { getGalleryItems, loadFromGallery, deleteFromGallery } from './export.js';
@@ -14,8 +14,8 @@ import { toolIcon } from './icons.js';
 var toastTimer = null;
 var flyoutTimer = null;
 var zoomFlyoutTimer = null;
-var clearTimer = null;
-var confirmClear = false;
+var confirmAction = null;
+var confirmReturnFocus = null;
 
 function syncSwitch(el, on) {
   if (!el) return;
@@ -284,7 +284,13 @@ function closeHeaderPops(except) {
   });
 }
 
+export function confirmOpen() {
+  var backdrop = document.getElementById('confirm-backdrop');
+  return !!(backdrop && !backdrop.hidden);
+}
+
 export function chromeOpen() {
+  if (confirmOpen()) return true;
   var fly = document.getElementById('tool-flyout');
   if (fly && !fly.hidden) return true;
   var zoom = document.getElementById('zoom-control');
@@ -296,9 +302,46 @@ export function chromeOpen() {
 }
 
 export function closeChrome() {
+  closeConfirm(false);
   closeToolFlyout();
   closeZoomFlyout();
   closeHeaderPops();
+}
+
+function closeConfirm(runCancel) {
+  var backdrop = document.getElementById('confirm-backdrop');
+  if (!backdrop || backdrop.hidden) {
+    confirmAction = null;
+    return;
+  }
+  backdrop.hidden = true;
+  var action = confirmAction;
+  confirmAction = null;
+  var restore = confirmReturnFocus;
+  confirmReturnFocus = null;
+  if (restore && typeof restore.focus === 'function') restore.focus();
+  if (runCancel && action && action.onCancel) action.onCancel();
+}
+
+function openConfirm(opts) {
+  var backdrop = document.getElementById('confirm-backdrop');
+  var title = document.getElementById('confirm-title');
+  var body = document.getElementById('confirm-body');
+  var ok = document.getElementById('confirm-ok');
+  var cancel = document.getElementById('confirm-cancel');
+  if (!backdrop || !title || !body || !ok || !cancel) return;
+  closeToolFlyout();
+  closeZoomFlyout();
+  closeThemePop();
+  closeHeaderPops();
+  confirmAction = opts || {};
+  confirmReturnFocus = document.activeElement;
+  title.textContent = opts.title || 'Are you sure?';
+  body.textContent = opts.body || '';
+  ok.textContent = opts.confirmLabel || 'Confirm';
+  cancel.textContent = opts.cancelLabel || 'Cancel';
+  backdrop.hidden = false;
+  cancel.focus();
 }
 
 function placeHeaderPop(pop, btn) {
@@ -337,17 +380,6 @@ export function openGallery() {
   if (grid) grid.scrollIntoView({ block: 'nearest' });
 }
 
-function resetClearConfirm() {
-  confirmClear = false;
-  clearTimeout(clearTimer);
-  var btn = document.getElementById('clear-btn');
-  if (!btn) return;
-  btn.classList.remove('danger');
-  var label = btn.querySelector('span');
-  if (label) label.textContent = 'Clear';
-  btn.setAttribute('aria-label', 'Clear');
-}
-
 function snapshotClear() {
   var fills = [];
   var extras = [];
@@ -382,30 +414,25 @@ function artworkIsBlank(snap) {
   return !painted && snap.extras.length === 0;
 }
 
-export function clearArtwork() {
-  var btn = document.getElementById('clear-btn');
-  if (!confirmClear) {
-    confirmClear = true;
-    if (btn) {
-      btn.classList.add('danger');
-      var label = btn.querySelector('span');
-      if (label) label.textContent = 'Sure?';
-      btn.setAttribute('aria-label', 'Confirm clear');
-    }
-    clearTimeout(clearTimer);
-    clearTimer = setTimeout(resetClearConfirm, 2500);
-    return;
-  }
-  resetClearConfirm();
+function performClear() {
   var snap = snapshotClear();
-  if (artworkIsBlank(snap)) {
-    toast('Already clear');
-    return;
+  if (!artworkIsBlank(snap)) {
+    snap.fills.forEach(function (entry) { entry.item.fillColor = 'white'; });
+    snap.extras.forEach(function (entry) { entry.item.remove(); });
   }
-  snap.fills.forEach(function (entry) { entry.item.fillColor = 'white'; });
-  snap.extras.forEach(function (entry) { entry.item.remove(); });
-  pushUndo(new ClearCmd(snap.fills, snap.extras));
+  undo.length = 0;
+  redo.length = 0;
+  updUndoUI();
   toast('Cleared');
+}
+
+export function clearArtwork() {
+  openConfirm({
+    title: 'Clear canvas?',
+    body: 'This will clear your artwork and undo history. Are you sure?',
+    confirmLabel: 'Clear',
+    onConfirm: performClear
+  });
 }
 
 export function setTool(t) {
@@ -523,9 +550,27 @@ export function setupUI() {
     openGallery();
   });
   document.getElementById('clear-btn').onclick = function () {
-    closeChrome();
     clearArtwork();
   };
+
+  var confirmBackdrop = document.getElementById('confirm-backdrop');
+  var confirmCancel = document.getElementById('confirm-cancel');
+  var confirmOk = document.getElementById('confirm-ok');
+  if (confirmCancel) {
+    confirmCancel.onclick = function () { closeConfirm(true); };
+  }
+  if (confirmOk) {
+    confirmOk.onclick = function () {
+      var action = confirmAction;
+      closeConfirm(false);
+      if (action && action.onConfirm) action.onConfirm();
+    };
+  }
+  if (confirmBackdrop) {
+    confirmBackdrop.addEventListener('pointerdown', function (ev) {
+      if (ev.target === confirmBackdrop) closeConfirm(true);
+    });
+  }
 
   document.getElementById('b-size').oninput = function () { S.brushSz = +this.value; document.getElementById('bs-v').textContent = this.value; };
   document.getElementById('b-opa').oninput = function () { S.brushOp = this.value / 100; document.getElementById('bo-v').textContent = this.value; };
@@ -575,7 +620,18 @@ export function setupUI() {
   var pgrid = document.getElementById('pat-grid');
   PAT_NAMES.forEach(function (name, i) {
     var b = document.createElement('button'); b.className = 'pbtn' + (i === 0 ? ' active' : ''); b.textContent = name;
-    b.onclick = function () { loadPattern(i); closeChrome(); };
+    b.onclick = function () {
+      if (i === S.pat) {
+        closeChrome();
+        return;
+      }
+      openConfirm({
+        title: 'Switch to ' + name + '?',
+        body: 'Changing patterns will clear your current artwork. Are you sure?',
+        confirmLabel: 'Switch Pattern',
+        onConfirm: function () { loadPattern(i); }
+      });
+    };
     pgrid.appendChild(b);
   });
 
@@ -587,7 +643,14 @@ export function setupUI() {
   setHandpanVolume(S.vol);
 
   document.addEventListener('keydown', function (ev) {
-    if (ev.key === 'Escape') closeChrome();
+    if (ev.key === 'Escape') {
+      if (confirmOpen()) {
+        ev.preventDefault();
+        closeConfirm(true);
+        return;
+      }
+      closeChrome();
+    }
   });
   window.addEventListener('resize', function () {
     var fly = document.getElementById('tool-flyout');
@@ -602,6 +665,7 @@ export function setupUI() {
   });
 
   document.addEventListener('pointerdown', function (ev) {
+    if (confirmOpen()) return;
     var fly = document.getElementById('tool-flyout');
     var toolBtn = document.getElementById('tool-btn');
     var dock = document.getElementById('color-dock');

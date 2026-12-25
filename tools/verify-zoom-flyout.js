@@ -19,6 +19,7 @@ async function runViewport(browser, name, viewport, shots) {
   });
   await page.setViewport(viewport);
   await page.goto(URL, { waitUntil: 'networkidle0' });
+  await page.waitForFunction(() => !document.getElementById('stillness_loading'), { timeout: 15000 });
   await sleep(500);
 
   const layout = await page.evaluate(() => {

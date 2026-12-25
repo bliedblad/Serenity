@@ -15,6 +15,7 @@ async function openApp(page) {
   await page.goto(URL, { waitUntil: 'networkidle0', timeout: 30000 });
   await page.evaluate(() => localStorage.setItem('stillness-onboarded', '1'));
   await page.reload({ waitUntil: 'networkidle0' });
+  await page.waitForFunction(() => !document.getElementById('stillness_loading'), { timeout: 15000 });
   await sleep(700);
   return errors;
 }

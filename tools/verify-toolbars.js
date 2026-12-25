@@ -90,6 +90,7 @@ async function runViewport(browser, name, viewport) {
   const page = await browser.newPage();
   await page.setViewport(viewport);
   await page.goto(URL, { waitUntil: 'networkidle0' });
+  await page.waitForFunction(() => !document.getElementById('stillness_loading'), { timeout: 15000 });
   await sleep(400);
 
   const ui = await layout(page);
@@ -251,16 +252,15 @@ async function runViewport(browser, name, viewport) {
   await clickCanvasCenter(page);
   await sleep(150);
   await page.click('#clear-btn');
-  const sure = await page.$eval('#clear-btn span', (el) => el.textContent);
-  assert(sure === 'Sure?', name + ' Clear did not arm confirmation');
-  await page.click('#clear-btn');
+  await page.waitForSelector('#confirm-backdrop:not([hidden])');
+  const sure = await page.$eval('#confirm-title', (el) => el.textContent);
+  assert(/clear canvas/i.test(sure), name + ' Clear did not open confirmation: ' + sure);
+  await page.click('#confirm-ok');
   await sleep(150);
   const afterClear = await sampleCenter(page);
   assert(changed(afterFill, afterClear) || (afterClear.r > 230 && afterClear.g > 230 && afterClear.b > 220), name + ' Clear did not reset the fill');
-  await page.click('#undo-btn');
-  await sleep(150);
-  const afterUndoClear = await sampleCenter(page);
-  assert(changed(afterClear, afterUndoClear), name + ' Undo did not restore Clear');
+  const undoDisabled = await page.$eval('#undo-btn', (el) => el.disabled);
+  assert(undoDisabled, name + ' Clear did not reset undo history');
 
   await page.click('#settings-btn');
   await page.waitForSelector('#settings-pop:not([hidden])');
@@ -287,6 +287,8 @@ async function runViewport(browser, name, viewport) {
   assert(patternCount === 13, name + ' expected 13 patterns, got ' + patternCount);
   await page.screenshot({ path: ART + '/toolbar-' + name + '-patterns.png' });
   await page.$$eval('#pat-grid .pbtn', (els) => els[1].click());
+  await page.waitForSelector('#confirm-backdrop:not([hidden])');
+  await page.click('#confirm-ok');
   await sleep(200);
   const floralActive = await page.$eval('#pat-grid .pbtn:nth-child(2)', (el) => el.classList.contains('active'));
   assert(floralActive, name + ' Patterns did not switch to Floral');

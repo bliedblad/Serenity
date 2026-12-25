@@ -33,7 +33,7 @@ Repository: [https://github.com/bliedblad/Serenity](https://github.com/bliedblad
 - **Export** — PNG, SVG, saved progress, and share links
 - **Offline PWA** — installable app shell, launch loading bar, and versioned service-worker caching
 
-Seasonal pigment themes sit beside the color bar: Watercolor, Spring, Autumn, and Winter.
+Seasonal pigment themes sit beside the color bar: Default, Spring, Autumn, and Winter.
 
 ### Patterns
 
