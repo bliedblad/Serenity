@@ -100,7 +100,7 @@ const ui = await page.evaluate(function () {
     recent: !!document.getElementById('recent-colors'),
     palettes: document.querySelectorAll('#palette-tabs .sbtn').length,
     swatches: document.querySelectorAll('#col-grid .cs').length,
-    pencil: !!document.querySelector('[data-tool="pencil"]'),
+    pencil: !!document.querySelector('[data-tool="sketch"]'),
     fillStyles: document.querySelectorAll('[data-fill]').length,
     gradPreview: !!document.getElementById('grad-preview'),
     swap: !!document.getElementById('grad-swap'),
@@ -156,15 +156,15 @@ const afterRedo = await sampleCanvas(page, 400, 400);
 if (isWhitish(afterRedo)) throw new Error('Redo did not reapply fill');
 
 // Pencil fill style
-await page.click('[data-fill="pencil"]');
+await page.click('[data-fill="sketch"]');
 await clickCanvasProject(page, 400, 250);
 await sleep(300);
 const pencilFill = await sampleCanvas(page, 400, 250);
 if (isWhitish(pencilFill)) throw new Error('Pencil fill did not color region: ' + JSON.stringify(pencilFill));
 
 // Pencil stroke tool, stay inside lines: draw across a region
-await page.click('[data-tool="pencil"]');
-await page.$eval('#p-size', function (el) { el.value = 14; el.dispatchEvent(new Event('input')); });
+await page.click('[data-tool="sketch"]');
+await page.$eval('#s-size', function (el) { el.value = 14; el.dispatchEvent(new Event('input')); });
 const strokeStart = { x: 400, y: 400 };
 await dragCanvasProject(page, 392, 392, 418, 418);
 await sleep(250);

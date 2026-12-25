@@ -222,10 +222,10 @@ async function runCase(browser, label, viewport, opts = {}) {
   const restored = await sampleClient(page, target.x, target.y);
   assert(isYellow(restored) || !isCleared(restored), label + ' undo did not restore erased fill: ' + JSON.stringify(restored));
 
-  // Pencil fill a remaining region, erase only that region
+  // Sketch fill a remaining region, erase only that region
   const pencilTarget = distant[0];
   await page.click('[data-tool="fill"]');
-  await page.click('[data-fill="pencil"]');
+  await page.click('[data-fill="sketch"]');
   await page.click('#col-grid .swatch:nth-child(3)');
   await clickClient(page, pencilTarget.x, pencilTarget.y);
   await sleep(180);
@@ -234,12 +234,12 @@ async function runCase(browser, label, viewport, opts = {}) {
   await clickClient(page, pencilTarget.x, pencilTarget.y);
   await sleep(150);
   const pencilAfter = await sampleClient(page, pencilTarget.x, pencilTarget.y);
-  assert(!(pencilAfter.r > 160 && pencilAfter.g < 90 && pencilAfter.b < 80), label + ' eraser did not clear pencil fill: ' + JSON.stringify(pencilAfter));
+  assert(!(pencilAfter.r > 160 && pencilAfter.g < 90 && pencilAfter.b < 80), label + ' eraser did not clear sketch fill: ' + JSON.stringify(pencilAfter));
   const farYellowAfterPencilErase = await countYellowFarFrom(page, pencilTarget.x, pencilTarget.y, 150);
-  assert(farYellowAfterPencilErase >= farYellowBeforePencilErase * 0.9, label + ' pencil erase cleared distant yellow fills: ' + JSON.stringify({ farYellowBeforePencilErase, farYellowAfterPencilErase }));
+  assert(farYellowAfterPencilErase >= farYellowBeforePencilErase * 0.9, label + ' sketch erase cleared distant yellow fills: ' + JSON.stringify({ farYellowBeforePencilErase, farYellowAfterPencilErase }));
 
   // Free-draw stroke, then erase a distant filled region: stroke must remain
-  await page.click('[data-tool="pencil"]');
+  await page.click('[data-tool="sketch"]');
   await page.click('#free-draw');
   await page.click('#col-grid .swatch:nth-child(5)');
   const strokeOrigin = clientFromProject(await mapping(page), 400, 400, zoom, pan);
@@ -284,10 +284,15 @@ async function runCase(browser, label, viewport, opts = {}) {
   await page.mouse.down();
   await page.mouse.move(farFill.x + 6, farFill.y + 4, { steps: 4 });
   await page.mouse.up();
-  await page.click('[data-tool="watercolor"]');
+  await page.click('[data-tool="pencil"]');
   await page.mouse.move(farFill.x + 2, farFill.y + 2);
   await page.mouse.down();
   await page.mouse.move(farFill.x + 8, farFill.y + 5, { steps: 4 });
+  await page.mouse.up();
+  await page.click('[data-tool="watercolor"]');
+  await page.mouse.move(farFill.x + 3, farFill.y + 1);
+  await page.mouse.down();
+  await page.mouse.move(farFill.x + 7, farFill.y + 6, { steps: 4 });
   await page.mouse.up();
   await sleep(80);
 

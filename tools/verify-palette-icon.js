@@ -80,8 +80,8 @@ if (ui.selectedName !== 'Hansa Yellow') throw new Error('Selected name: ' + ui.s
 if (!ui.themesBesideWheel) throw new Error('Themes button is not beside the color wheel');
 if (ui.overflow) throw new Error('Desktop color bar overflowed');
 if (!/conic-gradient/.test(ui.customBg)) throw new Error('Custom wheel button missing rainbow: ' + ui.customBg);
-if (ui.tools.join() !== 'fill,pencil,crayon,watercolor,brush,eraser,eyedropper') throw new Error('Tools changed: ' + ui.tools);
-if (ui.fillStyles.join() !== 'solid,pencil,crayon,gradient') throw new Error('Fill styles changed');
+if (ui.tools.join() !== 'fill,sketch,crayon,pencil,watercolor,brush,eraser,eyedropper') throw new Error('Tools changed: ' + ui.tools);
+if (ui.fillStyles.join() !== 'solid,sketch,crayon,gradient') throw new Error('Fill styles changed');
 
 await page.hover('#col-grid .swatch:nth-child(7)');
 await page.click('#col-grid .swatch:nth-child(7)');

@@ -220,7 +220,7 @@ export function setupTools(cvs) {
     if (S.tool === 'fill') {
       var item = hitFillable(pt);
       if (item) {
-        if (S.fillStyle === 'pencil') {
+        if (S.fillStyle === 'sketch') {
           paintRegion(item, S.color.clone(), function () { return createPencilFill(item, S.color); });
         } else if (S.fillStyle === 'crayon') {
           paintRegion(item, S.color.clone(), function () { return createCrayonFill(item, S.color); });
@@ -248,14 +248,18 @@ export function setupTools(cvs) {
         S.brushPath.add(pt);
         layers.patLayer.activate();
       }
-    } else if (S.tool === 'pencil' || S.tool === 'crayon' || S.tool === 'watercolor') {
+    } else if (S.tool === 'sketch' || S.tool === 'pencil' || S.tool === 'crayon' || S.tool === 'watercolor') {
       var region = hitFillable(pt);
       if (S.stayInLines && !region) {
         toast('Start inside a region');
         return;
       }
-      var size = S.tool === 'crayon' ? S.crayonSz : S.tool === 'watercolor' ? S.waterSz : S.pencilSz;
-      S.pencilStroke = startMediaStroke(region, pt, S.color, size, S.stayInLines, S.tool);
+      var size = S.tool === 'crayon' ? S.crayonSz
+        : S.tool === 'watercolor' ? S.waterSz
+        : S.tool === 'pencil' ? S.pencilSz
+        : S.sketchSz;
+      var media = S.tool === 'sketch' ? 'pencil' : S.tool === 'pencil' ? 'watercolor' : S.tool;
+      S.pencilStroke = startMediaStroke(region, pt, S.color, size, S.stayInLines, media);
     } else if (S.tool === 'eraser') {
       var strokeHit = hitVisibleStroke(layers.brushLayer, pt) || hitVisibleStroke(layers.patLayer, pt);
       if (strokeHit) {
@@ -330,6 +334,7 @@ export function setupTools(cvs) {
     if (e.code === 'Space' && !e.repeat) { S.panning = true; cvs.style.cursor = 'grab'; e.preventDefault(); }
     if (e.key === 'f' || e.key === 'F') setTool('fill');
     if (e.key === 'b' || e.key === 'B') setTool('brush');
+    if (e.key === 's' || e.key === 'S') setTool('sketch');
     if (e.key === 'p' || e.key === 'P') setTool('pencil');
     if (e.key === 'c' || e.key === 'C') setTool('crayon');
     if (e.key === 'w' || e.key === 'W') setTool('watercolor');

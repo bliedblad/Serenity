@@ -49,13 +49,13 @@ const ui = await desktop.evaluate(() => ({
   music: !!document.getElementById('music-btn'),
   pencilOnly: !!document.getElementById('pencil-only'),
   patterns: document.querySelectorAll('.pbtn').length,
-  crayon: !!document.querySelector('[data-fill="pencil"]')
+  crayon: !!document.querySelector('[data-fill="sketch"]')
 }));
 if (!ui.wheel || !ui.stay || !ui.free || !ui.music || ui.patterns < 13) {
   throw new Error('Missing UI: ' + JSON.stringify(ui));
 }
 
-await desktop.click('[data-tool="pencil"]');
+await desktop.click('[data-tool="sketch"]');
 await desktop.click('#col-grid .cs:nth-child(1)');
 let a = await map(desktop, 400, 400);
 await desktop.mouse.move(a.x, a.y);
@@ -82,7 +82,7 @@ const stayActive = await desktop.$eval('#stay-lines', (el) => el.classList.conta
 if (!stayActive) throw new Error('Stay in lines did not activate');
 
 await desktop.click('[data-tool="fill"]');
-await desktop.click('[data-fill="pencil"]');
+await desktop.click('[data-fill="sketch"]');
 const fillPt = await map(desktop, 400, 235);
 await desktop.mouse.click(fillPt.x, fillPt.y);
 await sleep(200);
