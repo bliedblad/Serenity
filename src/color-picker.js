@@ -1,30 +1,11 @@
 import paper from 'paper';
-import { S, PALETTE, THEMES, THEME_SHORT, setPalette } from './state.js';
+import { S, PALETTE, PALETTE_NAMES, THEMES, THEME_SHORT, setPalette, colorNameForHex } from './state.js';
 import { hsvToHex, hexToHsv, normalizeHex, paperColorToHex } from './color-utils.js';
+import { swatchBackground } from './pigment-swatch.js';
 
-var RECENT_KEY = 'stillness-recent-colors';
-var MAX_RECENT = 12;
 var hsv = { h: 10, s: 60, v: 78 };
 var dragging = false;
 var onChange = null;
-
-function recentList() {
-  try { return JSON.parse(localStorage.getItem(RECENT_KEY)) || []; }
-  catch (e) { return []; }
-}
-
-function saveRecent(list) {
-  localStorage.setItem(RECENT_KEY, JSON.stringify(list.slice(0, MAX_RECENT)));
-}
-
-export function rememberColor(hex) {
-  var n = normalizeHex(hex);
-  if (!n) return;
-  var list = recentList().filter(function (c) { return c !== n; });
-  list.unshift(n);
-  saveRecent(list);
-  renderRecent();
-}
 
 function currentHex() {
   return hsvToHex(hsv.h, hsv.s, hsv.v);
@@ -41,6 +22,8 @@ function setHsvFromHex(hex, emit) {
 function emitColor(hex, used) {
   if (onChange) onChange(hex, used);
 }
+
+export function rememberColor() {}
 
 function drawWheel() {
   var canvas = document.getElementById('color-wheel');
@@ -113,29 +96,10 @@ function pickWheel(ev) {
   emitColor(currentHex(), false);
 }
 
-function renderRecent() {
-  var wrap = document.getElementById('recent-colors');
-  if (!wrap) return;
-  wrap.innerHTML = '';
-  var list = recentList();
-  if (!list.length) {
-    var empty = document.createElement('div');
-    empty.className = 'recent-empty';
-    empty.textContent = 'Used colors appear here';
-    wrap.appendChild(empty);
-    return;
-  }
-  var active = paperColorToHex(S.color);
-  list.forEach(function (c) {
-    var d = document.createElement('button');
-    d.type = 'button';
-    d.className = 'cs swatch recent-cs' + (c === active ? ' active on' : '');
-    d.style.background = c;
-    d.dataset.c = c;
-    d.setAttribute('aria-label', 'Recent color ' + c);
-    d.onclick = function () { setHsvFromHex(c, true); };
-    wrap.appendChild(d);
-  });
+function shortcut(i) {
+  if (i < 9) return ' (' + (i + 1) + ')';
+  if (i === PALETTE.length - 1) return ' (0)';
+  return '';
 }
 
 export function buildPaletteGrid() {
@@ -143,44 +107,61 @@ export function buildPaletteGrid() {
   if (!cgrid) return;
   cgrid.innerHTML = '';
   var active = paperColorToHex(S.color);
-  PALETTE.forEach(function (c) {
+  PALETTE.forEach(function (c, i) {
     var hex = normalizeHex(c) || c;
+    var name = PALETTE_NAMES[i] || hex;
     var d = document.createElement('button');
     d.type = 'button';
     d.className = 'cs swatch' + (hex === active ? ' active on' : '');
     d.dataset.c = hex;
-    d.style.background = c;
-    d.setAttribute('aria-label', 'Color ' + c);
+    d.dataset.name = name;
+    d.style.background = swatchBackground(hex, name);
+    d.title = name + shortcut(i);
+    d.setAttribute('aria-label', name);
+    d.setAttribute('role', 'option');
     d.onclick = function () { setHsvFromHex(hex, true); };
     cgrid.appendChild(d);
   });
 }
 
-function buildPaletteTabs() {
-  var tabs = document.getElementById('palette-tabs');
-  if (!tabs) return;
-  tabs.innerHTML = '';
+function closePops(except) {
+  ['wheel-pop', 'themes-pop'].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el && id !== except) el.hidden = true;
+  });
+  var wheel = document.getElementById('wheel-toggle');
+  var themes = document.getElementById('themes-toggle');
+  if (wheel) wheel.classList.toggle('on', except === 'wheel-pop');
+  if (themes) themes.classList.toggle('on', except === 'themes-pop');
+}
+
+export function applyTheme(name) {
+  if (!THEMES[name]) return;
+  S.theme = name;
+  setPalette(THEMES[name]);
+  S.color = new paper.Color(PALETTE[0]);
+  S.gc1 = S.color.clone();
+  S.gc2 = new paper.Color(PALETTE[4] || PALETTE[1] || PALETTE[0]);
+  buildPaletteGrid();
+  document.querySelectorAll('#theme-grid .sbtn, #themes-pop .sbtn').forEach(function (x) {
+    x.classList.toggle('active', x.dataset.theme === name || x.textContent === name);
+  });
+  closePops();
+  if (onChange) onChange(PALETTE[0], true);
+}
+
+function buildThemePop() {
+  var pop = document.getElementById('themes-pop');
+  if (!pop) return;
+  pop.innerHTML = '';
   Object.keys(THEMES).forEach(function (name) {
     var b = document.createElement('button');
     b.type = 'button';
-    b.className = 'sbtn palette-tab' + (name === S.theme ? ' active' : '');
+    b.className = 'sbtn' + (name === S.theme ? ' active' : '');
+    b.dataset.theme = name;
     b.textContent = THEME_SHORT[name] || name;
-    b.title = name;
-    b.onclick = function () {
-      S.theme = name;
-      setPalette(THEMES[name]);
-      tabs.querySelectorAll('.sbtn').forEach(function (x) {
-        x.classList.toggle('active', x.title === name);
-      });
-      var themeGrid = document.getElementById('theme-grid');
-      if (themeGrid) {
-        themeGrid.querySelectorAll('.sbtn').forEach(function (x) {
-          x.classList.toggle('active', x.textContent === name);
-        });
-      }
-      buildPaletteGrid();
-    };
-    tabs.appendChild(b);
+    b.onclick = function () { applyTheme(name); };
+    pop.appendChild(b);
   });
 }
 
@@ -189,29 +170,45 @@ export function syncPickerUI(fromState) {
     hsv = hexToHsv(paperColorToHex(S.color));
   }
   var hex = currentHex();
+  var name = colorNameForHex(hex);
   var swatch = document.getElementById('color-swatch');
   var hexInput = document.getElementById('color-hex');
   var value = document.getElementById('color-value');
+  var nameEl = document.getElementById('color-name');
   if (swatch) swatch.style.background = hex;
   if (hexInput && document.activeElement !== hexInput) hexInput.value = hex;
   if (value) value.value = Math.round(hsv.v);
+  if (nameEl) {
+    if (S.tool === 'fill' && S.fillStyle === 'gradient') {
+      nameEl.textContent = (S.gcSel === 1 ? 'Start · ' : 'End · ') + name;
+    } else {
+      nameEl.textContent = name;
+    }
+  }
   drawWheel();
   drawValueSlider();
-  document.querySelectorAll('#col-grid .cs, #recent-colors .cs').forEach(function (el) {
-    el.classList.toggle('active', (el.dataset.c || '').toLowerCase() === hex);
+  document.querySelectorAll('#col-grid .cs').forEach(function (el) {
+    var on = (el.dataset.c || '').toLowerCase() === hex;
+    el.classList.toggle('active', on);
+    el.classList.toggle('on', on);
   });
+  var custom = document.getElementById('wheel-toggle');
+  if (custom) {
+    var isCustom = name === 'Custom';
+    custom.classList.toggle('on', isCustom || !document.getElementById('wheel-pop').hidden);
+    custom.style.background = isCustom ? swatchBackground(hex, 'Custom') : '';
+  }
   var hint = document.getElementById('picker-target');
   if (hint) {
     if (S.tool === 'fill' && S.fillStyle === 'gradient') hint.textContent = S.gcSel === 1 ? 'Start color' : 'End color';
-    else hint.textContent = 'Current color';
+    else hint.textContent = name;
   }
 }
 
 export function setupColorPicker(changeHandler) {
   onChange = changeHandler;
-  buildPaletteTabs();
   buildPaletteGrid();
-  renderRecent();
+  buildThemePop();
 
   var wheel = document.getElementById('color-wheel');
   function start(ev) {
@@ -225,9 +222,7 @@ export function setupColorPicker(changeHandler) {
     ev.preventDefault();
   }
   function end() {
-    if (!dragging) return;
     dragging = false;
-    rememberColor(currentHex());
   }
   wheel.addEventListener('mousedown', start);
   window.addEventListener('mousemove', move);
@@ -241,28 +236,41 @@ export function setupColorPicker(changeHandler) {
     syncPickerUI(false);
     emitColor(currentHex(), false);
   });
-  document.getElementById('color-value').addEventListener('change', function () {
-    rememberColor(currentHex());
-  });
 
   document.getElementById('color-hex').addEventListener('change', function () {
     var hex = normalizeHex(this.value);
-    if (hex) {
-      setHsvFromHex(hex, true);
-      rememberColor(hex);
-    } else {
-      this.value = currentHex();
-    }
+    if (hex) setHsvFromHex(hex, true);
+    else this.value = currentHex();
   });
 
   var toggle = document.getElementById('wheel-toggle');
   var pop = document.getElementById('wheel-pop');
   if (toggle && pop) {
-    toggle.addEventListener('click', function () {
-      pop.hidden = !pop.hidden;
-      toggle.classList.toggle('on', !pop.hidden);
+    toggle.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      var open = pop.hidden;
+      closePops(open ? 'wheel-pop' : null);
+      pop.hidden = !open;
+      toggle.classList.toggle('on', open);
     });
   }
+
+  var themesToggle = document.getElementById('themes-toggle');
+  var themesPop = document.getElementById('themes-pop');
+  if (themesToggle && themesPop) {
+    themesToggle.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      var open = themesPop.hidden;
+      closePops(open ? 'themes-pop' : null);
+      themesPop.hidden = !open;
+      themesToggle.classList.toggle('on', open);
+    });
+  }
+
+  document.addEventListener('click', function (ev) {
+    var dock = document.getElementById('color-dock');
+    if (dock && !dock.contains(ev.target)) closePops();
+  });
 
   if (S.color) setHsvFromHex(paperColorToHex(S.color), false);
   else syncPickerUI(false);

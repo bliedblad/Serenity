@@ -80,7 +80,7 @@ export function normalizeHex(value) {
 }
 
 export function paperColorToHex(color) {
-  if (!color) return '#e07a5f';
+  if (!color) return '#f6d409';
   if (color.toCSS) {
     var css = color.toCSS(true);
     var hex = normalizeHex(css);
