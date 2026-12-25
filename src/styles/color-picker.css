@@ -27,6 +27,10 @@
   display:block;overflow:hidden;
   background:conic-gradient(from 30deg,#e0301e,#f6d409,#4f7d2a,#0e5a9c,#4b2c7a,#d0306a,#e0301e)
 }
+.swatch.custom input{
+  opacity:0;position:absolute;inset:0;width:100%;height:100%;
+  cursor:pointer;border:0;padding:0
+}
 #themes-toggle{
   flex:0 0 auto;height:30px;padding:0 10px;border-radius:999px;
   border:1px solid rgba(42,42,51,.12);background:rgba(255,255,255,.4);
@@ -41,21 +45,13 @@
 }
 .well .name,#color-name{color:rgba(42,42,51,.7)}
 .picker-target{display:none}
-.wheel-pop,.themes-pop{
+.themes-pop{
   position:absolute;bottom:calc(100% + 8px);
   background:var(--glass);border:1px solid var(--line);border-radius:14px;padding:10px;
   box-shadow:0 10px 30px rgba(60,48,32,.1)
 }
-.wheel-pop{right:8px;width:168px}
 .themes-pop{right:8px;display:flex;flex-direction:column;gap:4px;min-width:132px}
-.themes-pop[hidden],.wheel-pop[hidden]{display:none !important}
-#color-wheel{display:block;width:132px;height:132px;margin:0 auto 8px;cursor:crosshair;touch-action:none}
-#color-hex{
-  width:100%;background:rgba(255,255,255,.55);border:1px solid var(--line);
-  border-radius:8px;color:var(--ink);font-family:inherit;font-size:12px;padding:7px 8px
-}
-.value-row{position:relative;align-items:center}
-#color-value-track{position:absolute;left:28px;right:28px;height:8px;border-radius:4px;pointer-events:none}
+.themes-pop[hidden]{display:none !important}
 #color-dock .cs{border:1px solid rgba(42,42,51,.12)}
 @media(max-width:640px){
   .swatch,.cs{width:28px;height:28px}

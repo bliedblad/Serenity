@@ -24,7 +24,6 @@
   <button class="tb" data-tool="pencil" title="Pencil (P)" aria-label="Pencil tool">Pencil</button>
   <button class="tb" data-tool="watercolor" title="Watercolor (W)" aria-label="Watercolor tool">Watercolor</button>
   <button class="tb" data-tool="eraser" title="Eraser (E)" aria-label="Eraser tool">Eraser</button>
-  <button class="tb" data-tool="eyedropper" title="Pick Color (I)" aria-label="Pick color tool">Pick</button>
   <span class="sep"></span>
   <button class="tb" id="undo-btn" title="Undo" aria-label="Undo">Undo</button>
   <button class="tb" id="redo-btn" title="Redo" aria-label="Redo">Redo</button>
@@ -102,22 +101,15 @@
 <aside id="color-dock" class="float-panel palette-bar" role="complementary" aria-label="Color bar">
   <div class="swatches" id="swatch-row" role="listbox" aria-label="Pigments">
     <div id="col-grid"></div>
-    <button type="button" class="swatch custom" id="wheel-toggle" title="Custom pigment" aria-label="Open color wheel"></button>
+    <label class="swatch custom" id="wheel-toggle" title="Custom pigment" aria-label="Open color wheel">
+      <input type="color" id="color-native" value="#7a3b8f" aria-label="Custom pigment">
+    </label>
     <button type="button" id="themes-toggle" title="Themes" aria-label="Choose color theme" aria-haspopup="true">Themes</button>
   </div>
   <div class="well" title="Selected color">
     <span id="color-name" class="name">Hansa Yellow</span>
     <span id="color-swatch" hidden></span>
     <span id="picker-target" class="picker-target">Hansa Yellow</span>
-  </div>
-  <div id="wheel-pop" class="wheel-pop" hidden>
-    <canvas id="color-wheel" width="132" height="132" aria-label="Color wheel"></canvas>
-    <div class="sr value-row">
-      <label>V</label>
-      <canvas id="color-value-track" width="110" height="10" aria-hidden="true"></canvas>
-      <input type="range" id="color-value" min="0" max="100" value="78" aria-label="Color value">
-    </div>
-    <input id="color-hex" type="text" maxlength="7" spellcheck="false" aria-label="Hex color">
   </div>
   <div id="themes-pop" class="themes-pop" hidden></div>
 </aside>

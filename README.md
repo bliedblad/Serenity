@@ -30,7 +30,6 @@ Built for stillness. Open it when the day feels loud.
 | **Pencil** | `P` | Smooth layered pencil wash that grows darker with each pass |
 | **Watercolor** | `W` | Soft wet wash with feathered edges, pigment pooling, and translucent layering |
 | **Eraser** | `E` | Reset filled regions or remove drawn strokes |
-| **Eyedropper** | `I` | Sample any color from the canvas |
 
 Sketch and Crayon live as Fill types, using the dry-grain textures from those media. **Stay in lines** / **Free draw** sits at the top-left and applies to Pen, Pencil, and Watercolor. **Stylus only** sits at the top-right.
 
@@ -63,9 +62,9 @@ Subtle particle effects bloom outward when you fill a region — tiny motes of c
 - **Keyboard**: `+` zoom in, `-` zoom out, `0` fit to screen
 
 ### 🎨 Color System
-- Always-visible hue/saturation color wheel with a value slider
-- Recent Colors strip that updates as colors are used
-- Seasonal palettes (Default, Spring, Autumn, Winter) beside the wheel
+- Bottom pigment bar with 15 named watercolor swatches, matching watercolor-playground
+- Custom pigment swatch opens the native color picker, including its eyedropper
+- Themes button beside the custom swatch switches Watercolor, Spring, Autumn, and Winter
 - Gradient start/end stops edited directly from the same picker
 
 ### 🔊 Ambient Fill Sounds
@@ -131,8 +130,8 @@ Modular ES-module app built with **Vite** — each concern lives in its own file
 src/
 ├── main.js           # Entry point & app initialization
 ├── canvas.js         # Paper.js canvas setup, zoom/pan
-├── tools.js          # Fill, pen, pencil, watercolor, eraser, eyedropper
-├── color-picker.js   # Always-on color wheel, recent colors, palettes
+├── tools.js          # Fill, pen, pencil, watercolor, eraser
+├── color-picker.js   # Native custom pigment picker, canvas sampling, palettes
 ├── pencil.js         # Pencil, watercolor, and textured Sketch/Crayon fills
 ├── ui.js             # Sidebar, toolbar, theme & palette controls
 ├── audio.js          # Web Audio API ambient sounds
