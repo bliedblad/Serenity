@@ -26,13 +26,13 @@ Built for stillness. Open it when the day feels loud.
 | Tool | Shortcut | Description |
 |------|----------|-------------|
 | **Fill** | `F` | Flood-fill with Solid, Sketch, Crayon, or Gradient |
-| **Sketch** | `S` | Fine dry colored-pencil strokes that build up with each pass |
-| **Crayon** | `C` | Coarser wax-crayon strokes with broken edges |
-| **Pencil** | `P` | Soft pencil wash, kept separate from Sketch and Watercolor |
-| **Watercolor** | `W` | Soft watercolor wash with multiply blending |
-| **Brush** | `B` | Freehand drawing with adjustable size and opacity |
-| **Eraser** | `E` | Reset filled regions or remove brush strokes |
+| **Pen** | `B` | Clean solid or soft stroke with size and softness controls |
+| **Pencil** | `P` | Dry colored-pencil strokes that grow darker with each pass |
+| **Watercolor** | `W` | Soft wet wash with feathered edges, pigment pooling, and translucent layering |
+| **Eraser** | `E` | Reset filled regions or remove drawn strokes |
 | **Eyedropper** | `I` | Sample any color from the canvas |
+
+Sketch and Crayon live as Fill types, using the dry-grain textures from those media. **Stay in lines** / **Free draw** sits at the top-left and applies to Pen, Pencil, and Watercolor. **Stylus only** sits at the top-right.
 
 ### 🧩 10 Coloring Patterns
 - **Mandala** — 12-fold symmetry with 200+ fillable regions across 6 concentric rings
@@ -131,9 +131,9 @@ Modular ES-module app built with **Vite** — each concern lives in its own file
 src/
 ├── main.js           # Entry point & app initialization
 ├── canvas.js         # Paper.js canvas setup, zoom/pan
-├── tools.js          # Fill, brush, pencil, gradient, eraser, eyedropper
+├── tools.js          # Fill, pen, pencil, watercolor, eraser, eyedropper
 ├── color-picker.js   # Always-on color wheel, recent colors, palettes
-├── pencil.js         # Textured pencil strokes and crayon fills
+├── pencil.js         # Pencil, watercolor, and textured Sketch/Crayon fills
 ├── ui.js             # Sidebar, toolbar, theme & palette controls
 ├── audio.js          # Web Audio API ambient sounds
 ├── state.js          # App state, gallery, sharing (LZ-String)
@@ -181,10 +181,8 @@ Uses a **command pattern** — each fill/brush operation is recorded as a revers
 | Key | Action |
 |-----|--------|
 | `F` | Fill tool |
-| `B` | Brush tool |
-| `S` | Sketch tool |
+| `B` | Pen tool |
 | `P` | Pencil tool |
-| `C` | Crayon tool |
 | `W` | Watercolor tool |
 | `G` | Gradient tool |
 | `E` | Eraser tool |

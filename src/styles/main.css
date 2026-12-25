@@ -24,8 +24,15 @@ body{
 }
 #toolbar{
   top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);
-  display:flex;align-items:center;gap:2px;padding:6px;max-width:calc(100vw - 20px);flex-wrap:nowrap;justify-content:center
+  display:flex;align-items:center;gap:2px;padding:6px;max-width:calc(100vw - 280px);flex-wrap:nowrap;justify-content:center
 }
+.corner-toggle{
+  top:calc(12px + env(safe-area-inset-top));
+  display:flex;align-items:center;gap:2px;padding:5px;z-index:22
+}
+#stay-toggle{left:calc(12px + env(safe-area-inset-left))}
+#stylus-toggle{right:calc(12px + env(safe-area-inset-right))}
+.corner-toggle .sbtn{min-height:34px;padding:6px 10px;font-size:11px;letter-spacing:.02em}
 .tb,.sbtn,.xbtn,.pbtn{
   font-family:inherit;cursor:pointer;border-radius:10px;border:1px solid transparent;
   background:transparent;color:var(--ink-soft);min-height:38px;padding:7px 8px;font-size:12px

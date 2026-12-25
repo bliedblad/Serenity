@@ -1,6 +1,10 @@
 @media(max-width:900px){
-  #toolbar{top:calc(8px + env(safe-area-inset-top));padding:5px;flex-wrap:wrap}
+  #toolbar{top:calc(56px + env(safe-area-inset-top));padding:5px;flex-wrap:wrap;max-width:calc(100vw - 16px)}
   .tb{min-height:44px;padding:8px 9px;font-size:12px}
+  .corner-toggle{top:calc(8px + env(safe-area-inset-top));padding:4px}
+  #stay-toggle{left:calc(8px + env(safe-area-inset-left))}
+  #stylus-toggle{right:calc(8px + env(safe-area-inset-right))}
+  .corner-toggle .sbtn{min-height:40px;padding:7px 8px;font-size:11px}
   #mode-tray{
     left:8px;right:8px;top:auto;bottom:calc(108px + env(safe-area-inset-bottom));
     width:auto;display:flex;flex-wrap:wrap;gap:8px;align-items:center

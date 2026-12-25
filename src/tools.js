@@ -24,6 +24,16 @@ function cloneFill(item) {
   return item.fillColor ? item.fillColor.clone() : new paper.Color('white');
 }
 
+function mediaHitItem(item) {
+  while (item) {
+    if (item.data && (item.data.mediaFill || item.data.mediaStroke || item.data.pencilFill || item.data.pencilStroke || item.data.penStroke)) {
+      return item;
+    }
+    item = item.parent;
+  }
+  return null;
+}
+
 function paintRegion(item, newFill, makeOverlay) {
   var oldFill = cloneFill(item);
   var oldOverlays = findRegionOverlays(item);
@@ -60,6 +70,10 @@ function cancelTentative() {
   if (S.brushPath) {
     S.brushPath.remove();
     S.brushPath = null;
+  }
+  if (S.penClip) {
+    S.penClip.group.remove();
+    S.penClip = null;
   }
   S.gradItem = null;
   S.gradPt = null;
@@ -176,9 +190,9 @@ export function setupTools(cvs) {
       var item = hitFillable(pt);
       if (item) {
         if (S.fillStyle === 'sketch') {
-          paintRegion(item, S.color.clone(), function () { return createPencilFill(item, S.color); });
+          paintRegion(item, new paper.Color('white'), function () { return createPencilFill(item, S.color); });
         } else if (S.fillStyle === 'crayon') {
-          paintRegion(item, S.color.clone(), function () { return createCrayonFill(item, S.color); });
+          paintRegion(item, new paper.Color('white'), function () { return createCrayonFill(item, S.color); });
         } else if (S.fillStyle === 'gradient') {
           S.gradItem = item; S.gradPt = pt;
           return;
@@ -187,44 +201,56 @@ export function setupTools(cvs) {
         }
         rememberColor(paperColorToHex(S.color));
       }
-    } else if (S.tool === 'brush') {
+    } else if (S.tool === 'pen') {
+      layers.brushLayer.activate();
+      var penPath = new paper.Path({
+        strokeColor: S.color.clone(),
+        strokeWidth: S.brushSz,
+        strokeCap: 'round', strokeJoin: 'round',
+        opacity: S.brushOp
+      });
+      penPath.add(pt);
       if (S.stayInLines) {
         var bRegion = hitFillable(pt);
-        if (!bRegion) { toast('Start inside a region'); return; }
-        S.pencilStroke = startMediaStroke(bRegion, pt, S.color, S.brushSz, true, 'brush');
+        if (!bRegion) {
+          penPath.remove();
+          layers.patLayer.activate();
+          toast('Start inside a region');
+          return;
+        }
+        var mask = bRegion.clone({ insert: false });
+        mask.data = {};
+        mask.fillColor = new paper.Color(0, 0, 0);
+        mask.strokeColor = null;
+        var group = new paper.Group([mask, penPath]);
+        group.clipped = true;
+        group.data.mediaStroke = true;
+        group.data.penStroke = true;
+        S.penClip = { group: group, path: penPath };
       } else {
-        layers.brushLayer.activate();
-        S.brushPath = new paper.Path({
-          strokeColor: S.color.clone(),
-          strokeWidth: S.brushSz,
-          strokeCap: 'round', strokeJoin: 'round',
-          opacity: S.brushOp
-        });
-        S.brushPath.add(pt);
-        layers.patLayer.activate();
+        S.brushPath = penPath;
       }
-    } else if (S.tool === 'sketch' || S.tool === 'pencil' || S.tool === 'crayon' || S.tool === 'watercolor') {
+      layers.patLayer.activate();
+    } else if (S.tool === 'pencil' || S.tool === 'watercolor') {
       var region = hitFillable(pt);
       if (S.stayInLines && !region) {
         toast('Start inside a region');
         return;
       }
-      var size = S.tool === 'crayon' ? S.crayonSz
-        : S.tool === 'watercolor' ? S.waterSz
-        : S.tool === 'pencil' ? S.pencilSz
-        : S.sketchSz;
-      var media = S.tool === 'sketch' ? 'pencil' : S.tool === 'pencil' ? 'watercolor' : S.tool;
-      S.pencilStroke = startMediaStroke(region, pt, S.color, size, S.stayInLines, media);
+      var size = S.tool === 'watercolor' ? S.waterSz : S.pencilSz;
+      S.pencilStroke = startMediaStroke(region, pt, S.color, size, S.stayInLines, S.tool);
     } else if (S.tool === 'eraser') {
       var pencilHit = layers.patLayer.hitTest(pt, { fill: true, tolerance: 2 });
-      if (pencilHit && pencilHit.item && pencilHit.item.data && (pencilHit.item.data.mediaFill || pencilHit.item.data.mediaStroke || pencilHit.item.data.pencilFill || pencilHit.item.data.pencilStroke)) {
-        pushUndo(new BrushCmd(pencilHit.item, pencilHit.item.parent));
-        pencilHit.item.remove(); return;
+      var pencilItem = mediaHitItem(pencilHit && pencilHit.item);
+      if (pencilItem) {
+        pushUndo(new BrushCmd(pencilItem, pencilItem.parent));
+        pencilItem.remove(); return;
       }
       var freeHit = layers.brushLayer.hitTest(pt, { fill: true, stroke: true, tolerance: 5 });
-      if (freeHit && freeHit.item) {
-        pushUndo(new BrushCmd(freeHit.item, layers.brushLayer));
-        freeHit.item.remove(); return;
+      var freeItem = mediaHitItem(freeHit && freeHit.item) || (freeHit && freeHit.item);
+      if (freeItem) {
+        pushUndo(new BrushCmd(freeItem, layers.brushLayer));
+        freeItem.remove(); return;
       }
       var eItem = hitFillable(pt);
       if (eItem) paintRegion(eItem, new paper.Color('white'), null);
@@ -250,17 +276,23 @@ export function setupTools(cvs) {
       updZoomUI();
       return;
     }
-    if (S.tool === 'brush' && S.brushPath) S.brushPath.add(pt);
+    if (S.tool === 'pen' && S.brushPath) S.brushPath.add(pt);
+    if (S.tool === 'pen' && S.penClip) S.penClip.path.add(pt);
     if (S.pencilStroke) extendPencilStroke(S.pencilStroke, pt);
   }
 
   function handleUp(pt) {
     if (S.panning) { S.panPt = null; return; }
-    if (S.tool === 'brush' && S.brushPath) {
+    if (S.tool === 'pen' && S.brushPath) {
       S.brushPath.simplify(2.5);
       pushUndo(new BrushCmd(S.brushPath, layers.brushLayer));
       rememberColor(paperColorToHex(S.color));
       S.brushPath = null;
+    } else if (S.tool === 'pen' && S.penClip) {
+      S.penClip.path.simplify(2.5);
+      pushUndo(new BrushCmd(S.penClip.group, layers.brushLayer));
+      rememberColor(paperColorToHex(S.color));
+      S.penClip = null;
     } else if (S.pencilStroke) {
       var raster = finishPencilStroke(S.pencilStroke);
       if (raster) pushUndo(new BrushCmd(raster, raster.parent || layers.brushLayer));
@@ -293,10 +325,8 @@ export function setupTools(cvs) {
     if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
     if (e.code === 'Space' && !e.repeat) { S.panning = true; cvs.style.cursor = 'grab'; e.preventDefault(); }
     if (e.key === 'f' || e.key === 'F') setTool('fill');
-    if (e.key === 'b' || e.key === 'B') setTool('brush');
-    if (e.key === 's' || e.key === 'S') setTool('sketch');
+    if (e.key === 'b' || e.key === 'B') setTool('pen');
     if (e.key === 'p' || e.key === 'P') setTool('pencil');
-    if (e.key === 'c' || e.key === 'C') setTool('crayon');
     if (e.key === 'w' || e.key === 'W') setTool('watercolor');
     if (e.key === 'g' || e.key === 'G') { setTool('fill'); S.fillStyle = 'gradient'; setTool('fill'); }
     if (e.key === 'e' || e.key === 'E') setTool('eraser');
