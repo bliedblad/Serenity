@@ -1,7 +1,7 @@
 import puppeteer from 'puppeteer';
 import fs from 'fs';
 
-const URL = process.env.STILLNESS_URL || 'http://127.0.0.1:4173/Stillness/';
+const URL = process.env.STILLNESS_URL || 'http://127.0.0.1:4173/Serenity/';
 const ART = '/opt/cursor/artifacts';
 fs.mkdirSync(ART, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

@@ -1,7 +1,7 @@
 {
-  "name": "Stillness",
-  "short_name": "Stillness",
-  "description": "Breathe. Click. Color. Let the world dissolve.",
+  "name": "Serenity",
+  "short_name": "Serenity",
+  "description": "A calm coloring studio for iPad, Apple Pencil, and the browser.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

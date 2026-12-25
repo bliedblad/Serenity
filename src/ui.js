@@ -144,7 +144,7 @@ function applyPickedHex(hex) {
   showSelectedColor(hex);
 }
 
-var TOOL_LABELS = { fill: 'Fill', pen: 'Pen', pencil: 'Pencil', watercolor: 'Watercolor', eraser: 'Eraser' };
+var TOOL_LABELS = { fill: 'Fill', pen: 'Pen', pencil: 'Pencil', watercolor: 'Brush', eraser: 'Eraser' };
 
 function paintToolIcons() {
   var btnIcon = document.getElementById('tool-btn-icon');

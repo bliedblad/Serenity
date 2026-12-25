@@ -1,4 +1,4 @@
-/** Stroke icons copied from watercolor-playground, plus Stillness drawing-tool marks. */
+/** Colored drawing-tool marks, plus stroke icons for header actions. */
 export const ACTION_PATHS = {
   undo: 'M9 5.5 4 10.5l5 5 M4 10.5h10a4.75 4.75 0 0 1 0 9.5h-3',
   redo: 'M15 5.5 20 10.5l-5 5 M20 10.5H10a4.75 4.75 0 0 0 0 9.5h3',
@@ -12,12 +12,71 @@ export const ACTION_PATHS = {
   paper: 'M6 3.5h8l4 4v13H6Z M14 3.5v4h4 M9 12.5c1-.8 2-.8 3 0s2 .8 3 0 M9 16c1-.8 2-.8 3 0s2 .8 3 0'
 };
 
+function coloredSvg(inner) {
+  return '<svg class="tool-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" aria-hidden="true">' + inner + '</svg>';
+}
+
 export const TOOL_MARKUP = {
-  fill: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.2 8.2 4.6 10.6c-.5.5-.5 1.3 0 1.8l6.4 6.4c.5.5 1.3.5 1.8 0l5.2-5.2c.5-.5.5-1.3 0-1.8L12.2 6"/><path d="M8.4 7.1 11.6 4c.7-.7 1.8-.7 2.5 0l.7.7"/><path d="M6.2 12.2c1.8.6 3.8.5 5.6-.6"/><path d="M18.6 14.2c1.1 1.6 1.7 2.7 1.7 3.5a1.7 1.7 0 1 1-3.4 0c0-.8.6-1.9 1.7-3.5Z"/></svg>',
-  pen: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.2 3.8h3.4c.7 0 1.2.5 1.2 1.2v2.2H13V5c0-.7.5-1.2 1.2-1.2Z"/><path d="M13 7.2h5.8v8.1c0 .5-.2 1-.6 1.3L15.4 19H12l-2.8-2.4c-.4-.3-.6-.8-.6-1.3V7.2H13Z"/><path d="M12 19h3.4L14.2 21.4c-.2.4-.8.4-1 0L12 19Z"/><path d="M13.4 10.2h4"/></svg>',
-  pencil: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.8 3.6 20.4 9.2 9.2 20.4H3.6v-5.6L14.8 3.6Z"/><path d="M12.6 5.8 18.2 11.4"/><path d="M3.6 14.8 9.2 20.4"/><path d="M5.4 18.6 7.2 16.8"/><path d="M16.6 4.8c.8-.8 2.1-.8 2.9 0l.1.1c.8.8.8 2.1 0 2.9"/></svg>',
-  watercolor: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.8 3.4c1.6.4 3.2 2.2 3.4 4.1.2 1.6-1 2.6-2.2 3.4L9.6 16.8"/><path d="M9.6 16.8c-1.8.2-3.4 1.2-4.2 2.8-.3.6.2 1.3.9 1.2 2.2-.3 4.2-1.6 5.3-3.4L9.6 16.8Z"/><path d="M14.4 6.2c.8.8 1.8 2.2 1.8 3.4"/><path d="M7.2 20.4c1.6.8 4.4.6 6.2-.6"/></svg>',
-  eraser: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.4 14.6 12.8 6.2c.7-.7 1.8-.7 2.5 0l4.5 4.5c.7.7.7 1.8 0 2.5L13.6 19.4H8.2L4.4 15.6c-.5-.5-.5-1.3 0-1.8Z"/><path d="M8.8 19.4h11"/><path d="M10.6 10.2 16.8 16.4"/></svg>'
+  fill: coloredSvg(
+    '<g transform="rotate(-22 10.5 13)">' +
+      '<path fill="#7f9098" d="M4.1 6.1h10.3c.85 0 1.5.65 1.5 1.45V9H2.6V7.55c0-.8.65-1.45 1.5-1.45Z"/>' +
+      '<path fill="#d5dee3" d="M3.05 8.85h12.4l-1.2 10.05c-.12 1.05-1 1.85-2.05 1.85H6.3c-1.05 0-1.93-.8-2.05-1.85L3.05 8.85Z"/>' +
+      '<path fill="#f4f7f8" d="M4.35 9.7h2.15l-.7 9.15H4.95L4.35 9.7Z"/>' +
+      '<path fill="#128ea3" d="M4.55 12.05h9.4l-.55 4.55H5.1L4.55 12.05Z"/>' +
+      '<path fill="#3ec6d6" d="M5.35 12.05h2.35l-.28 4.55H5.7L5.35 12.05Z"/>' +
+      '<path fill="none" stroke="#667780" stroke-width="1.45" stroke-linecap="round" d="M14.55 6.55c2.05.25 3.45 1.75 3.25 3.55"/>' +
+    '</g>' +
+    '<path fill="#1496aa" d="M17.15 12.55c.2 1.85.28 3.15.28 3.85"/>' +
+    '<path fill="#0d7d8e" d="M19.35 15.85c1.15 1.5 1.75 2.55 1.75 3.35a1.85 1.85 0 1 1-3.7 0c0-.8.6-1.85 1.95-3.35Z"/>' +
+    '<ellipse cx="18.85" cy="18.55" rx=".7" ry=".85" fill="#8ee0ea"/>'
+  ),
+  pen: coloredSvg(
+    '<g transform="rotate(-38 12 12)">' +
+      '<rect x="8.55" y="1.35" width="6.9" height="3.35" rx="1.25" fill="#2c2c31"/>' +
+      '<rect x="8.15" y="4.35" width="7.7" height="11.15" rx="1.2" fill="#17171b"/>' +
+      '<rect x="9.15" y="5.05" width="1.45" height="9.7" rx=".7" fill="#3d3d44"/>' +
+      '<rect x="8.15" y="10.35" width="7.7" height="2.05" fill="#c8ced4"/>' +
+      '<rect x="8.15" y="10.35" width="7.7" height=".55" fill="#f2f4f6"/>' +
+      '<path fill="#242429" d="M8.85 15.5h6.3l-.7 2.45H9.55L8.85 15.5Z"/>' +
+      '<path fill="#0d0d10" d="M10.15 17.95h3.7L12 22.35 10.15 17.95Z"/>' +
+      '<path fill="#e4e8ec" d="M11.62 20.55h.76L12 22.35Z"/>' +
+    '</g>'
+  ),
+  pencil: coloredSvg(
+    '<g transform="rotate(-40 12 12)">' +
+      '<path fill="#efb7c0" d="M8.55 1.55h6.9c.4 0 .7.3.7.7v1.55H7.85V2.25c0-.4.3-.7.7-.7Z"/>' +
+      '<rect x="7.85" y="3.7" width="8.3" height="1.35" fill="#d7b15a"/>' +
+      '<path fill="#ef6a2e" d="M7.85 5.05h8.3v10.55H7.85Z"/>' +
+      '<path fill="#f4b03a" d="M7.85 5.05h2.45v10.55H7.85Z"/>' +
+      '<path fill="#d4531c" d="M13.7 5.05h2.45v10.55H13.7Z"/>' +
+      '<path fill="#f3d2a0" d="M7.85 15.6h8.3L12 22.15 7.85 15.6Z"/>' +
+      '<path fill="#e4b56e" d="M7.85 15.6h2.55L12 22.15 7.85 15.6Z"/>' +
+      '<path fill="#3a2a22" d="M10.55 19.35 12 22.15l1.45-2.8Z"/>' +
+      '<path fill="#f0a12a" d="M11.2 20.05 12 21.55l.8-1.5Z"/>' +
+    '</g>'
+  ),
+  watercolor: coloredSvg(
+    '<g transform="rotate(-36 12 13)">' +
+      '<path fill="#c9843d" d="M9.55 1.25h4.9c.7 0 1.25.55 1.25 1.25v8.35H8.3V2.5c0-.7.55-1.25 1.25-1.25Z"/>' +
+      '<path fill="#e8b56a" d="M10.05 1.85h1.35v8.45h-1.35Z"/>' +
+      '<path fill="#8a5424" d="M13.85 1.9h1.05v8.4h-1.05Z"/>' +
+      '<rect x="7.95" y="10.7" width="8.1" height="2.85" rx=".4" fill="#c9ced3"/>' +
+      '<rect x="7.95" y="10.7" width="8.1" height=".75" fill="#f3f5f7"/>' +
+      '<path fill="#178f86" d="M8.15 13.55h7.7c.28 2.05-.15 4.25-1.7 6.15-.7.85-1.7 1.35-2.55 1.35s-1.8-.55-2.4-1.4C7.3 17.7 7.9 15.5 8.15 13.55Z"/>' +
+      '<path fill="#c43748" d="M12.55 13.55h3.3c.2 1.85-.25 3.9-1.5 5.65-.5.7-1.15 1.15-1.85 1.3.7-1.85.7-4.25.05-6.95Z"/>' +
+      '<path fill="#4fd0c2" d="M8.75 13.85h1.7c-.08 2.05.22 4.05 1.05 5.7-.9-.2-1.7-.85-2.2-1.75-.55-1.05-.7-2.6-.55-3.95Z"/>' +
+    '</g>'
+  ),
+  eraser: coloredSvg(
+    '<g transform="rotate(-26 12 12)">' +
+      '<path fill="#ef8b8c" d="M3.35 7.35h17.3c.85 0 1.5.65 1.5 1.5v3.55H1.85V8.85c0-.85.65-1.5 1.5-1.5Z"/>' +
+      '<path fill="#f6c0bc" d="M3.35 7.35h4.7v5.05H1.85V8.85c0-.85.65-1.5 1.5-1.5Z"/>' +
+      '<path fill="#7d9aaf" d="M1.85 12.4h20.3v4.05c0 .85-.65 1.5-1.5 1.5H3.35c-.85 0-1.5-.65-1.5-1.5V12.4Z"/>' +
+      '<path fill="#f3eadc" d="M1.85 12.4h6.15v5.55H3.35c-.85 0-1.5-.65-1.5-1.5V12.4Z"/>' +
+      '<path fill="#d8ccba" d="M8 12.4h1.25v5.55H8Z"/>' +
+      '<path fill="#f8d6d2" d="M4.55 8.05h10.4v1.25H4.55Z"/>' +
+    '</g>'
+  )
 };
 
 export function actionIcon(name, size) {
@@ -31,10 +90,10 @@ export function toolIcon(name) {
 }
 
 export function historyIcon(kind) {
-  if (kind === 'fill') return actionIcon('fill', 16);
-  if (kind === 'pen') return toolIcon('pen').replace('width="22"', 'width="16"').replace('height="22"', 'height="16"');
-  if (kind === 'pencil') return toolIcon('pencil').replace('width="22"', 'width="16"').replace('height="22"', 'height="16"');
-  if (kind === 'watercolor') return toolIcon('watercolor').replace('width="22"', 'width="16"').replace('height="22"', 'height="16"');
-  if (kind === 'eraser' || kind === 'clear') return kind === 'clear' ? actionIcon('clear', 16) : toolIcon('eraser').replace('width="22"', 'width="16"').replace('height="22"', 'height="16"');
+  if (kind === 'fill') return toolIcon('fill').replace('width="24"', 'width="16"').replace('height="24"', 'height="16"');
+  if (kind === 'pen') return toolIcon('pen').replace('width="24"', 'width="16"').replace('height="24"', 'height="16"');
+  if (kind === 'pencil') return toolIcon('pencil').replace('width="24"', 'width="16"').replace('height="24"', 'height="16"');
+  if (kind === 'watercolor') return toolIcon('watercolor').replace('width="24"', 'width="16"').replace('height="24"', 'height="16"');
+  if (kind === 'eraser' || kind === 'clear') return kind === 'clear' ? actionIcon('clear', 16) : toolIcon('eraser').replace('width="24"', 'width="16"').replace('height="24"', 'height="16"');
   return actionIcon('paper', 16);
 }

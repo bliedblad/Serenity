@@ -1,6 +1,6 @@
 import puppeteer from 'puppeteer';
 
-const URL = process.env.STILLNESS_URL || 'http://127.0.0.1:5173/Stillness/';
+const URL = process.env.STILLNESS_URL || 'http://127.0.0.1:5173/Serenity/';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function openApp(page) {

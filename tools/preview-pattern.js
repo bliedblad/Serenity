@@ -80,9 +80,9 @@ if (!existsSync(join(ROOT, 'dist', 'index.html'))) {
 
 // ── Serve dist/ at the base path configured in vite.config.js ──
 
-const server = await serveStatic(join(ROOT, 'dist'), '/Stillness/');
+const server = await serveStatic(join(ROOT, 'dist'), '/Serenity/');
 const port = server.address().port;
-const baseUrl = `http://localhost:${port}/Stillness/`;
+const baseUrl = `http://localhost:${port}/Serenity/`;
 console.log(`Serving dist at ${baseUrl}`);
 
 // ── Render each pattern ──

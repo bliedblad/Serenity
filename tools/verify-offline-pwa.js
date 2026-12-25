@@ -37,12 +37,12 @@ function walk(dir, base, out) {
 function startServer() {
   const server = http.createServer((req, res) => {
     const url = new URL(req.url, 'http://127.0.0.1');
-    if (!url.pathname.startsWith('/Stillness')) {
+    if (!url.pathname.startsWith('/Serenity')) {
       res.writeHead(404);
       res.end('not found');
       return;
     }
-    let rel = decodeURIComponent(url.pathname.slice('/Stillness'.length));
+    let rel = decodeURIComponent(url.pathname.slice('/Serenity'.length));
     if (!rel || rel === '/') rel = '/index.html';
     const file = path.normalize(path.join(DOCS, rel));
     if (!file.startsWith(DOCS) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
@@ -80,7 +80,7 @@ function inspectBuild() {
   assert(index.includes('apple-mobile-web-app-status-bar-style'), 'built index missing apple status bar style');
   assert(index.includes('./apple-touch-icon.png'), 'built index missing apple-touch-icon');
   assert(!index.includes('fonts.googleapis.com'), 'built index still loads Google Fonts');
-  assert(manifest.name === 'Stillness' && manifest.short_name === 'Stillness', 'manifest name');
+  assert(manifest.name === 'Serenity' && manifest.short_name === 'Serenity', 'manifest name');
   assert(manifest.display === 'standalone', 'manifest display');
   assert(manifest.start_url === './' && manifest.scope === './', 'manifest start_url/scope');
   assert(manifest.background_color === '#efe8dc' && manifest.theme_color === '#efe8dc', 'manifest colors');
@@ -168,7 +168,7 @@ async function exerciseApp(page) {
 async function main() {
   inspectBuild();
   const { server, origin } = await startServer();
-  const appUrl = origin + '/Stillness/';
+  const appUrl = origin + '/Serenity/';
   const errors = [];
   const fontRequests = [];
   const failed = [];
@@ -216,7 +216,7 @@ async function main() {
         barHeight: getComputedStyle(document.getElementById('stillness_progress')).height,
       };
     });
-    assert(loadingVisible.title === 'Stillness', 'loading title missing');
+    assert(loadingVisible.title === 'Serenity', 'loading title missing');
     assert(loadingVisible.barHeight === '6px', 'progress bar is not 6px');
     await page.screenshot({ path: path.join(ART, 'stillness-launch-loading.png') });
     await firstNav;
@@ -233,7 +233,7 @@ async function main() {
       const res = await fetch('./manifest.webmanifest');
       return { ok: res.ok, json: await res.json() };
     });
-    assert(manifestResp.ok && manifestResp.json.name === 'Stillness', 'manifest did not load');
+    assert(manifestResp.ok && manifestResp.json.name === 'Serenity', 'manifest did not load');
 
     const swState = await page.evaluate(async () => {
       const reg = await Promise.race([
@@ -247,8 +247,8 @@ async function main() {
       };
     });
     assert(swState.active, 'service worker did not activate');
-    assert(swState.scope.endsWith('/Stillness/'), 'service worker scope is ' + swState.scope);
-    assert(swState.script.endsWith('/Stillness/sw.js'), 'service worker script is ' + swState.script);
+    assert(swState.scope.endsWith('/Serenity/'), 'service worker scope is ' + swState.scope);
+    assert(swState.script.endsWith('/Serenity/sw.js'), 'service worker script is ' + swState.script);
 
     await page.reload({ waitUntil: 'networkidle0', timeout: 30000 });
     await waitForApp(page);
@@ -263,7 +263,7 @@ async function main() {
     assert(cached.names.some((n) => n.startsWith('stillness-app-')), 'versioned cache missing');
     const assetFiles = fs.readdirSync(path.join(DOCS, 'assets'));
     for (const asset of assetFiles) {
-      assert(cached.keys.some((url) => url.endsWith('/Stillness/assets/' + asset)), 'cache missing asset ' + asset);
+      assert(cached.keys.some((url) => url.endsWith('/Serenity/assets/' + asset)), 'cache missing asset ' + asset);
     }
 
     assert(fontRequests.length === 0, 'external font requests: ' + fontRequests.join(', '));
@@ -281,12 +281,12 @@ async function main() {
     const offlineFails = failed.filter((u) => !u.includes('favicon'));
     assert(offlineFails.length === 0, 'offline failed requests: ' + offlineFails.join(' | '));
 
-    await page.goto(origin + '/Stillness/offline.html', { waitUntil: 'domcontentloaded', timeout: 15000 });
+    await page.goto(origin + '/Serenity/offline.html', { waitUntil: 'domcontentloaded', timeout: 15000 });
     const offlineText = await page.$eval('body', (el) => el.innerText);
     assert(offlineText.includes('Please connect to the internet'), 'offline.html missing message');
     await page.screenshot({ path: path.join(ART, 'stillness-offline-fallback.png') });
 
-    await page.goto(origin + '/Stillness/this-page-is-not-cached', { waitUntil: 'domcontentloaded', timeout: 15000 });
+    await page.goto(origin + '/Serenity/this-page-is-not-cached', { waitUntil: 'domcontentloaded', timeout: 15000 });
     const fallbackText = await page.$eval('body', (el) => el.innerText);
     assert(fallbackText.includes('Please connect to the internet'), 'uncached offline navigation did not show fallback');
 

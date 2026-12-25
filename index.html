@@ -4,10 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Serenity">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#efe8dc">
-<title>Stillness — Coloring Book</title>
+<title>Serenity</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='%236c63ff'/></svg>">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
 <link rel="manifest" href="./manifest.webmanifest">
@@ -51,8 +52,8 @@
 
 <div id="stillness_loading">
   <img src="./apple-touch-icon.png" alt="" width="112" height="112">
-  <h1>Stillness</h1>
-  <div id="stillness_progress" role="progressbar" aria-label="Loading Stillness" aria-valuemin="0" aria-valuemax="100" aria-valuenow="8"><div></div></div>
+  <h1>Serenity</h1>
+  <div id="stillness_progress" role="progressbar" aria-label="Loading Serenity" aria-valuemin="0" aria-valuemax="100" aria-valuenow="8"><div></div></div>
   <p id="stillness_progress_text" role="status">Loading…</p>
 </div>
 <script>
@@ -74,7 +75,7 @@
     failed = true;
     if (bar) bar.hidden = true;
     var why = String(err && err.message ? err.message : err || 'Unexpected error').replace(/\.+$/, '');
-    if (text) text.textContent = 'Stillness failed to start: ' + why + '. Reload the page to try again.';
+    if (text) text.textContent = 'Serenity failed to start: ' + why + '. Reload the page to try again.';
   }
   function dismiss() {
     if (!overlay || finished) return;
@@ -265,9 +266,9 @@
       <span class="tool-pick-icon" data-icon="pencil"></span>
       <span>Pencil</span>
     </button>
-    <button type="button" class="tool-pick" data-tool="watercolor" title="Watercolor (W)" aria-label="Watercolor tool">
+    <button type="button" class="tool-pick" data-tool="watercolor" title="Brush (W)" aria-label="Brush tool">
       <span class="tool-pick-icon" data-icon="watercolor"></span>
-      <span>Watercolor</span>
+      <span>Brush</span>
     </button>
     <button type="button" class="tool-pick" data-tool="eraser" title="Eraser (E)" aria-label="Eraser tool">
       <span class="tool-pick-icon" data-icon="eraser"></span>
