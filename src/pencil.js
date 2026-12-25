@@ -13,20 +13,24 @@ function smoothNoise(x, y) {
   var fx = x - x0, fy = y - y0;
   var sx = fx * fx * (3 - 2 * fx);
   var sy = fy * fy * (3 - 2 * fy);
-  var n00 = hash2(x0, y0);
-  var n10 = hash2(x0 + 1, y0);
-  var n01 = hash2(x0, y0 + 1);
-  var n11 = hash2(x0 + 1, y0 + 1);
+  var n00 = hash2(x0, y0), n10 = hash2(x0 + 1, y0);
+  var n01 = hash2(x0, y0 + 1), n11 = hash2(x0 + 1, y0 + 1);
   var nx0 = n00 + (n10 - n00) * sx;
   var nx1 = n01 + (n11 - n01) * sx;
   return nx0 + (nx1 - nx0) * sy;
 }
 
 export function paperGrain(x, y) {
-  var tooth = hash2(Math.floor(x * 1.85), Math.floor(y * 1.85));
-  var fiber = 0.5 + 0.5 * Math.sin(x * 0.91 + y * 0.17);
-  var coarse = smoothNoise(x * 0.19, y * 0.19);
-  return tooth * 0.5 + fiber * 0.22 + coarse * 0.28;
+  var tooth = hash2(Math.floor(x * 2.4), Math.floor(y * 2.4));
+  var fiber = 0.5 + 0.5 * Math.sin(x * 1.35 + y * 0.22);
+  return tooth * 0.62 + fiber * 0.38;
+}
+
+export function crayonGrain(x, y) {
+  var clump = smoothNoise(x * 0.11, y * 0.11);
+  var wax = hash2(Math.floor(x * 0.55), Math.floor(y * 0.55));
+  var chip = hash2(Math.floor(x * 1.1 + 3), Math.floor(y * 1.1));
+  return clump * 0.5 + wax * 0.32 + chip * 0.18;
 }
 
 export function regionKey(item) {
@@ -48,10 +52,10 @@ function makeCanvas(w, h) {
   return c;
 }
 
-function rasterFromCanvas(canvas, bounds) {
+function rasterFromCanvas(canvas, bounds, media) {
   var raster = new paper.Raster(canvas);
   raster.position = bounds.center;
-  raster.blendMode = 'multiply';
+  raster.blendMode = media === 'watercolor' ? 'multiply' : 'normal';
   return raster;
 }
 
@@ -61,7 +65,7 @@ export function findRegionOverlays(item) {
   var layer = item && item.parent ? item.parent : layers.patLayer;
   if (!layer) return found;
   layer.children.forEach(function (child) {
-    if (child.data && child.data.pencilFill && child.data.regionKey === key) found.push(child);
+    if (child.data && child.data.mediaFill && child.data.regionKey === key) found.push(child);
   });
   return found;
 }
@@ -75,7 +79,7 @@ function insertAboveRegion(item, node) {
   parent.insertChild(item.index + 1, node);
 }
 
-function depositDisk(ctx, bounds, cx, cy, radius, rgb, strength) {
+function depositDisk(ctx, bounds, cx, cy, radius, rgb, strength, media) {
   var x0 = Math.max(0, Math.floor(cx - bounds.x - radius - 1));
   var y0 = Math.max(0, Math.floor(cy - bounds.y - radius - 1));
   var x1 = Math.min(ctx.canvas.width, Math.ceil(cx - bounds.x + radius + 1));
@@ -92,25 +96,43 @@ function depositDisk(ctx, bounds, cx, cy, radius, rgb, strength) {
       var dx = gx - cx, dy = gy - cy;
       var d2 = dx * dx + dy * dy;
       if (d2 > r2) continue;
-      var grain = paperGrain(gx, gy);
-      if (grain < 0.34) continue;
-      var falloff = 1 - Math.sqrt(d2) / radius;
-      var add = strength * falloff * (0.22 + grain * 0.7);
+      var dist = Math.sqrt(d2) / radius;
+      var add = 0, shade = 1;
+      if (media === 'pencil') {
+        var grain = paperGrain(gx, gy);
+        var hatch = ((Math.floor(gx * 1.7 + gy * 0.4) % 2) === 0) ? 1 : 0.72;
+        if (grain < 0.38) continue;
+        add = strength * (1 - dist) * (0.18 + grain * 0.55) * hatch;
+        shade = 0.55 + grain * 0.4;
+      } else if (media === 'crayon') {
+        var cg = crayonGrain(gx, gy);
+        var edge = dist > 0.72 ? hash2(gx * 0.8, gy * 0.8) : 1;
+        if (cg < 0.28 || edge < 0.35) continue;
+        add = strength * (1 - dist * 0.7) * (0.28 + cg * 0.7);
+        shade = 0.62 + cg * 0.35;
+      } else if (media === 'watercolor') {
+        var wg = paperGrain(gx, gy);
+        add = strength * Math.pow(1 - dist, 1.6) * (0.12 + wg * 0.18);
+        shade = 0.78 + wg * 0.18;
+      } else {
+        add = strength * (1 - dist * 0.15);
+        shade = 1;
+      }
       if (add <= 0.01) continue;
       var i = (y * w + x) * 4;
       var oa = data[i + 3] / 255;
-      var na = 1 - (1 - oa) * (1 - Math.min(0.92, add));
-      var shade = 0.62 + grain * 0.38;
+      var na = 1 - (1 - oa) * (1 - Math.min(0.95, add));
       var pr = rgb.r * shade, pg = rgb.g * shade, pb = rgb.b * shade;
       if (oa < 0.01) {
         data[i] = pr; data[i + 1] = pg; data[i + 2] = pb;
       } else {
+        var dark = media === 'watercolor' ? 0.55 : 0.28;
         data[i] = Math.min(data[i], data[i] * (1 - add) + pr * add);
         data[i + 1] = Math.min(data[i + 1], data[i + 1] * (1 - add) + pg * add);
         data[i + 2] = Math.min(data[i + 2], data[i + 2] * (1 - add) + pb * add);
-        data[i] = Math.min(data[i], pr + (data[i] - pr) * 0.35);
-        data[i + 1] = Math.min(data[i + 1], pg + (data[i + 1] - pg) * 0.35);
-        data[i + 2] = Math.min(data[i + 2], pb + (data[i + 2] - pb) * 0.35);
+        data[i] = Math.min(data[i], pr + (data[i] - pr) * dark);
+        data[i + 1] = Math.min(data[i + 1], pg + (data[i + 1] - pg) * dark);
+        data[i + 2] = Math.min(data[i + 2], pb + (data[i + 2] - pb) * dark);
       }
       data[i + 3] = Math.round(Math.max(oa, na) * 255);
     }
@@ -118,7 +140,7 @@ function depositDisk(ctx, bounds, cx, cy, radius, rgb, strength) {
   ctx.putImageData(img, x0, y0);
 }
 
-export function createPencilFill(item, color) {
+function paintFillTexture(item, color, media) {
   var bounds = item.bounds.expand(2);
   var canvas = makeCanvas(bounds.width, bounds.height);
   var ctx = canvas.getContext('2d', { willReadFrequently: true });
@@ -131,21 +153,30 @@ export function createPencilFill(item, color) {
   for (var y = 0; y < canvas.height; y++) {
     for (var x = 0; x < canvas.width; x++) {
       var gx = ox + x, gy = oy + y;
-      var grain = paperGrain(gx, gy);
-      var hatch = ((Math.floor(gx + gy * 0.35) % 3) === 0) ? 1 : 0;
-      var cross = ((Math.floor(gx * 0.4 - gy) % 4) === 0) ? 0.55 : 0;
-      var tooth = grain * 0.72 + hatch * 0.2 + cross * 0.08;
       var i = (y * canvas.width + x) * 4;
-      if (tooth < 0.4) {
-        data[i + 3] = 0;
-        continue;
+      if (media === 'pencil') {
+        var grain = paperGrain(gx, gy);
+        var hatch = ((Math.floor(gx + gy * 0.28) % 2) === 0) ? 1 : 0.7;
+        var tooth = grain * hatch;
+        if (tooth < 0.42) { data[i + 3] = 0; continue; }
+        var cover = Math.min(1, 0.38 + (tooth - 0.42) * 1.35);
+        var shade = 0.52 + grain * 0.42;
+        data[i] = Math.round(rgb.r * shade);
+        data[i + 1] = Math.round(rgb.g * shade);
+        data[i + 2] = Math.round(rgb.b * shade);
+        data[i + 3] = Math.round(255 * cover);
+      } else {
+        var cg = crayonGrain(gx, gy);
+        var broken = hash2(Math.floor(gx * 0.22), Math.floor(gy * 0.22));
+        var ridge = ((Math.floor(gx * 0.18 + gy * 0.07) % 5) === 0) ? 0.35 : 1;
+        if (cg < 0.26 || broken < 0.22) { data[i + 3] = 0; continue; }
+        var ccover = Math.min(1, (0.42 + (cg - 0.26) * 1.2) * ridge);
+        var cshade = 0.5 + cg * 0.28;
+        data[i] = Math.round(rgb.r * cshade);
+        data[i + 1] = Math.round(rgb.g * cshade);
+        data[i + 2] = Math.round(rgb.b * cshade);
+        data[i + 3] = Math.round(255 * ccover);
       }
-      var cover = Math.min(1, 0.42 + (tooth - 0.4) * 1.15);
-      var shade = 0.58 + grain * 0.42;
-      data[i] = Math.round(rgb.r * shade);
-      data[i + 1] = Math.round(rgb.g * shade);
-      data[i + 2] = Math.round(rgb.b * shade);
-      data[i + 3] = Math.round(255 * cover);
     }
   }
   ctx.putImageData(img, 0, 0);
@@ -160,15 +191,25 @@ export function createPencilFill(item, color) {
   cctx.restore();
 
   layers.patLayer.activate();
-  var raster = rasterFromCanvas(clipped, bounds);
+  var raster = rasterFromCanvas(clipped, bounds, media);
+  raster.data.mediaFill = true;
   raster.data.pencilFill = true;
   raster.data.regionKey = regionKey(item);
   raster.data.color = hex;
+  raster.data.media = media;
   insertAboveRegion(item, raster);
   return raster;
 }
 
-export function startPencilStroke(item, point, color, size, stayInLines) {
+export function createPencilFill(item, color) {
+  return paintFillTexture(item, color, 'pencil');
+}
+
+export function createCrayonFill(item, color) {
+  return paintFillTexture(item, color, 'crayon');
+}
+
+export function startMediaStroke(item, point, color, size, stayInLines, media) {
   var bounds = stayInLines && item
     ? item.bounds.expand(size + 4)
     : new paper.Rectangle(0, 0, SZ, SZ);
@@ -180,25 +221,32 @@ export function startPencilStroke(item, point, color, size, stayInLines) {
     bounds: bounds,
     canvas: canvas,
     ctx: ctx,
-    color: color.clone ? color.clone() : color,
     hex: paperColorToHex(color),
     rgb: hexToRgb(paperColorToHex(color)),
     size: size,
     last: point.clone(),
     raster: null,
-    stayInLines: !!stayInLines
+    stayInLines: !!stayInLines,
+    media: media || 'pencil'
   };
-  depositDisk(ctx, bounds, point.x, point.y, Math.max(1.4, size / 2), stroke.rgb, 0.55);
+  var radius = Math.max(1.2, size / 2);
+  depositDisk(ctx, bounds, point.x, point.y, radius, stroke.rgb, media === 'watercolor' ? 0.28 : 0.7, stroke.media);
   if (stroke.stayInLines) clipStrokeCanvas(stroke);
   stroke.raster = placeStrokeRaster(stroke);
   return stroke;
 }
 
+export function startPencilStroke(item, point, color, size, stayInLines) {
+  return startMediaStroke(item, point, color, size, stayInLines, 'pencil');
+}
+
 function placeStrokeRaster(stroke) {
   if (stroke.raster) stroke.raster.remove();
-  var raster = rasterFromCanvas(stroke.canvas, stroke.bounds);
+  var raster = rasterFromCanvas(stroke.canvas, stroke.bounds, stroke.media);
+  raster.data.mediaStroke = true;
   raster.data.pencilStroke = true;
   raster.data.regionKey = regionKey(stroke.item);
+  raster.data.media = stroke.media;
   insertAboveRegion(stroke.item, raster);
   stroke.raster = raster;
   return raster;
@@ -208,16 +256,17 @@ export function extendPencilStroke(stroke, point) {
   if (!stroke) return;
   var from = stroke.last;
   var dist = from.getDistance(point);
-  var step = Math.max(0.7, stroke.size * 0.16);
+  var step = Math.max(0.6, stroke.size * (stroke.media === 'crayon' ? 0.2 : 0.14));
   var n = Math.max(1, Math.ceil(dist / step));
-  var radius = Math.max(1.4, stroke.size / 2);
+  var radius = Math.max(1.2, stroke.size / 2);
+  var strength = stroke.media === 'watercolor' ? 0.22 : stroke.media === 'crayon' ? 0.72 : 0.64;
   for (var i = 1; i <= n; i++) {
     var t = i / n;
     depositDisk(
       stroke.ctx, stroke.bounds,
       from.x + (point.x - from.x) * t,
       from.y + (point.y - from.y) * t,
-      radius, stroke.rgb, 0.5
+      radius, stroke.rgb, strength, stroke.media
     );
   }
   stroke.last = point.clone();
@@ -243,10 +292,7 @@ function clipStrokeCanvas(stroke) {
 export function finishPencilStroke(stroke) {
   if (!stroke) return null;
   if (stroke.stayInLines) clipStrokeCanvas(stroke);
-  var raster = placeStrokeRaster(stroke);
-  raster.data.pencilStroke = true;
-  raster.data.regionKey = regionKey(stroke.item);
-  return raster;
+  return placeStrokeRaster(stroke);
 }
 
 export function cancelPencilStroke(stroke) {

@@ -129,7 +129,7 @@ function renderRecent() {
   list.forEach(function (c) {
     var d = document.createElement('button');
     d.type = 'button';
-    d.className = 'cs recent-cs' + (c === active ? ' active' : '');
+    d.className = 'cs swatch recent-cs' + (c === active ? ' active on' : '');
     d.style.background = c;
     d.dataset.c = c;
     d.setAttribute('aria-label', 'Recent color ' + c);
@@ -147,7 +147,7 @@ export function buildPaletteGrid() {
     var hex = normalizeHex(c) || c;
     var d = document.createElement('button');
     d.type = 'button';
-    d.className = 'cs' + (hex === active ? ' active' : '');
+    d.className = 'cs swatch' + (hex === active ? ' active on' : '');
     d.dataset.c = hex;
     d.style.background = c;
     d.setAttribute('aria-label', 'Color ' + c);
@@ -202,7 +202,7 @@ export function syncPickerUI(fromState) {
   });
   var hint = document.getElementById('picker-target');
   if (hint) {
-    if (S.tool === 'gradient') hint.textContent = S.gcSel === 1 ? 'Editing start color' : 'Editing end color';
+    if (S.tool === 'fill' && S.fillStyle === 'gradient') hint.textContent = S.gcSel === 1 ? 'Start color' : 'End color';
     else hint.textContent = 'Current color';
   }
 }
@@ -254,6 +254,15 @@ export function setupColorPicker(changeHandler) {
       this.value = currentHex();
     }
   });
+
+  var toggle = document.getElementById('wheel-toggle');
+  var pop = document.getElementById('wheel-pop');
+  if (toggle && pop) {
+    toggle.addEventListener('click', function () {
+      pop.hidden = !pop.hidden;
+      toggle.classList.toggle('on', !pop.hidden);
+    });
+  }
 
   if (S.color) setHsvFromHex(paperColorToHex(S.color), false);
   else syncPickerUI(false);

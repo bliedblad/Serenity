@@ -52,7 +52,7 @@ export function zoomToFit() {
   paper.view.center = new paper.Point(SZ / 2, SZ / 2);
   var narrow = paper.view.viewSize.width <= 900;
   var padX = narrow ? 24 : 40;
-  var padY = narrow ? (paper.view.viewSize.height > paper.view.viewSize.width ? 360 : 80) : 40;
+  var padY = narrow ? 180 : 120;
   const fit = Math.min(
     (paper.view.viewSize.width - padX) / SZ,
     (paper.view.viewSize.height - padY) / SZ
