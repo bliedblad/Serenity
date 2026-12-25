@@ -8,7 +8,7 @@ Choose from ten hand-crafted patterns — mandalas, flowing florals, ocean dream
 
 Built for stillness. Open it when the day feels loud.
 
-> **[✦ Enter Stillness →](https://LadyNaggaga.github.io/Stillness/)**
+> **[✦ Enter Stillness →](https://bliedblad.github.io/Stillness/)**
 
 <img width="1145" height="667" alt="image" src="https://github.com/user-attachments/assets/4eb2074a-fea4-46c8-9665-94f887206ab2" />
 
@@ -25,9 +25,10 @@ Built for stillness. Open it when the day feels loud.
 ### 🖌️ Tools
 | Tool | Shortcut | Description |
 |------|----------|-------------|
-| **Fill** | `F` | Click any region to flood-fill with the selected color |
+| **Fill** | `F` | Click any region to flood-fill with a solid color or a textured pencil/crayon fill |
 | **Brush** | `B` | Freehand drawing with adjustable size and opacity |
-| **Gradient** | `G` | Click-drag to apply linear or radial gradient fills |
+| **Pencil** | `P` | Textured colored-pencil strokes that stay inside the region where the stroke starts |
+| **Gradient** | `G` | Apply linear or radial gradients with start/end stops, swap, and angle |
 | **Eraser** | `E` | Reset filled regions or remove brush strokes |
 | **Eyedropper** | `I` | Sample any color from the canvas |
 
@@ -60,9 +61,10 @@ Subtle particle effects bloom outward when you fill a region — tiny motes of c
 - **Keyboard**: `+` zoom in, `-` zoom out, `0` fit to screen
 
 ### 🎨 Color System
-- 25-color curated palette (muted, calming tones)
-- HSL sliders for fine-tuning custom shades
-- Dual gradient color selector
+- Always-visible hue/saturation color wheel with a value slider
+- Recent Colors strip that updates as colors are used
+- Seasonal palettes (Default, Spring, Autumn, Winter) beside the wheel
+- Gradient start/end stops edited directly from the same picker
 
 ### 🔊 Ambient Fill Sounds
 - **Chimes** — Pentatonic wind-chime arpeggio
@@ -113,12 +115,12 @@ Opens a hot-reloading dev server — perfect for exploring or making changes.
 
 ### Option 2: Production build
 ```bash
-npm run build && npm run preview
+npm run build
 ```
-Builds optimized static files into `dist/` and serves them locally.
+Builds optimized static files into `docs/` for GitHub Pages.
 
 ### Option 3: GitHub Pages
-The site auto-deploys via **GitHub Actions** on every push to `main`. Just merge and it's live.
+The site auto-deploys via **GitHub Actions** on every push to `main` at [https://bliedblad.github.io/Stillness/](https://bliedblad.github.io/Stillness/). The workflow installs dependencies, builds with Vite (`base: '/Stillness/'`), and publishes the `docs/` output.
 
 ---
 
@@ -130,7 +132,9 @@ Modular ES-module app built with **Vite** — each concern lives in its own file
 src/
 ├── main.js           # Entry point & app initialization
 ├── canvas.js         # Paper.js canvas setup, zoom/pan
-├── tools.js          # Fill, brush, gradient, eraser, eyedropper
+├── tools.js          # Fill, brush, pencil, gradient, eraser, eyedropper
+├── color-picker.js   # Always-on color wheel, recent colors, palettes
+├── pencil.js         # Textured pencil strokes and crayon fills
 ├── ui.js             # Sidebar, toolbar, theme & palette controls
 ├── audio.js          # Web Audio API ambient sounds
 ├── state.js          # App state, gallery, sharing (LZ-String)
@@ -181,6 +185,7 @@ Uses a **command pattern** — each fill/brush operation is recorded as a revers
 |-----|--------|
 | `F` | Fill tool |
 | `B` | Brush tool |
+| `P` | Pencil / crayon tool |
 | `G` | Gradient tool |
 | `E` | Eraser tool |
 | `I` | Eyedropper |

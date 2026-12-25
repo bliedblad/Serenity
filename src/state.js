@@ -33,6 +33,13 @@ export const THEMES = {
   ]
 };
 
+export const THEME_SHORT = {
+  Default: 'Default',
+  'Spring Bloom': 'Spring',
+  'Autumn Warmth': 'Autumn',
+  'Winter Frost': 'Winter'
+};
+
 export let PALETTE = [...THEMES.Default];
 
 export function setPalette(colors) {
@@ -53,10 +60,14 @@ export const S = {
   theme: 'Default',
   gc1: null, gc2: null,
   gradType: 'linear',
+  gradAngle: 90,
   brushSz: 5, brushOp: 1,
+  pencilSz: 12,
+  fillStyle: 'solid',
   pat: 0, snd: 0, vol: 0.5,
   panning: false, panPt: null,
   gradItem: null, gradPt: null,
   brushPath: null,
+  pencilStroke: null,
   gcSel: 1,
 };

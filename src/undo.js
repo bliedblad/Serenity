@@ -41,3 +41,26 @@ export class BrushCmd {
   undo() { this.p.remove(); this.removed = true; }
   redo() { this.layer.addChild(this.p); this.removed = false; }
 }
+
+export class RegionPaintCmd {
+  constructor(item, oldFill, newFill, oldOverlays, newOverlay, layer) {
+    this.item = item;
+    this.oldFill = oldFill;
+    this.newFill = newFill;
+    this.oldOverlays = oldOverlays || [];
+    this.newOverlay = newOverlay || null;
+    this.layer = layer;
+  }
+  undo() {
+    this.item.fillColor = this.oldFill;
+    if (this.newOverlay) this.newOverlay.remove();
+    this.oldOverlays.forEach(function (ov) {
+      this.layer.insertChild(this.item.index + 1, ov);
+    }, this);
+  }
+  redo() {
+    this.item.fillColor = this.newFill;
+    this.oldOverlays.forEach(function (ov) { ov.remove(); });
+    if (this.newOverlay) this.layer.insertChild(this.item.index + 1, this.newOverlay);
+  }
+}
