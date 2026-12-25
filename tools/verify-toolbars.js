@@ -144,7 +144,7 @@ async function runViewport(browser, name, viewport) {
   assert(!ui.clipped, name + ' bottom bar controls clipped');
   assert(!ui.hamburger && !ui.sidebar, name + ' hamburger or drawer still present');
   assert(ui.actions, name + ' missing header actions');
-  assert(ui.headerOrder === 'patterns-btn,undo-btn,redo-btn,history-btn,clear-btn,export-btn,save-btn,settings-btn', name + ' header order: ' + ui.headerOrder);
+  assert(ui.headerOrder === 'patterns-btn,export-btn,save-btn,undo-btn,redo-btn,history-btn,clear-btn,settings-btn', name + ' header order: ' + ui.headerOrder);
   assert(ui.patternsIcon, name + ' Patterns button missing app icon');
   assert(!ui.headerOverflow, name + ' header overflowed');
   assert(ui.stayInSettings, name + ' Stay in lines missing from Settings');

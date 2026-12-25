@@ -1,8 +1,14 @@
 /* Header actions, history/settings pops, and the bottom tool fly-out. */
 .header-actions{
-  display:flex;align-items:center;justify-content:center;gap:2px;
-  flex:1;min-width:0
+  display:grid;grid-template-columns:1fr auto 1fr;align-items:center;
+  gap:8px;flex:1;min-width:0;width:100%
 }
+.header-group{
+  display:flex;align-items:center;gap:2px;min-width:0
+}
+.header-left{justify-self:start;justify-content:flex-start}
+.header-center{justify-self:center;justify-content:center}
+.header-right{justify-self:end;justify-content:flex-end}
 .act{
   font-family:inherit;cursor:pointer;border:0;background:transparent;
   display:flex;flex-direction:column;align-items:center;gap:3px;
@@ -102,7 +108,7 @@
 .tool-flyout{
   position:fixed;z-index:27;
   left:calc(12px + env(safe-area-inset-left));
-  bottom:calc(58px + env(safe-area-inset-bottom));
+  bottom:calc(66px + env(safe-area-inset-bottom));
   width:min(280px, calc(100vw - 24px));
   padding:10px;
   transition:opacity .18s ease, transform .18s ease
@@ -131,14 +137,16 @@
 .tool-note{font-size:12px;color:var(--ink-soft);line-height:1.4;margin:4px 2px}
 
 @media(max-width:900px){
-  .header-actions{gap:1px}
+  .header-actions{gap:6px}
+  .header-group{gap:1px}
   .act{padding:6px 6px;min-width:0}
   .act span{display:block;font-size:9px;letter-spacing:.12em}
   .header-pop{top:calc(64px + env(safe-area-inset-top))}
   .history-panel{max-height:52vh}
-  .tool-flyout{bottom:calc(54px + env(safe-area-inset-bottom))}
+  .tool-flyout{bottom:calc(62px + env(safe-area-inset-bottom))}
 }
 @media(max-width:820px){
+  .header-actions{gap:4px}
   .act{padding:6px 5px}
   .act span{font-size:8px;letter-spacing:.1em}
   .tool-btn{height:30px;min-height:30px;padding:0 8px;gap:5px}
