@@ -1,7 +1,7 @@
 import paper from 'paper';
 import { S } from './state.js';
 import { layers, updZoomUI, zoomToFit, clientToProject, applyPinch } from './canvas.js';
-import { pushUndo, doUndo, doRedo, BrushCmd, RegionPaintCmd } from './undo.js';
+import { pushUndo, doUndo, doRedo, BrushCmd, RegionPaintCmd, RemoveItemCmd } from './undo.js';
 import { toast, updateColorUI, setTool } from './ui.js';
 import { rememberColor } from './color-picker.js';
 import { paperColorToHex } from './color-utils.js';
@@ -18,6 +18,51 @@ function hitFillable(point) {
   });
   if (hit && hit.item && hit.item.data.fillable) return hit.item;
   return null;
+}
+
+function isMediaStroke(item) {
+  return !!(item && item.data && (item.data.mediaStroke || item.data.pencilStroke));
+}
+
+function rasterHasInk(raster, point, radius) {
+  if (!raster || !raster.bounds || !raster.bounds.contains(point)) return false;
+  var local = raster.globalToLocal(point);
+  var cx = local.x + raster.size.width / 2;
+  var cy = local.y + raster.size.height / 2;
+  var r = radius == null ? 2 : radius;
+  var x0 = Math.max(0, Math.floor(cx - r));
+  var y0 = Math.max(0, Math.floor(cy - r));
+  var x1 = Math.min(raster.size.width - 1, Math.ceil(cx + r));
+  var y1 = Math.min(raster.size.height - 1, Math.ceil(cy + r));
+  for (var y = y0; y <= y1; y++) {
+    for (var x = x0; x <= x1; x++) {
+      var pixel = raster.getPixel(x, y);
+      if (pixel && pixel.alpha > 0.08) return true;
+    }
+  }
+  return false;
+}
+
+function hitVisibleStroke(layer, point) {
+  if (!layer) return null;
+  for (var i = layer.children.length - 1; i >= 0; i--) {
+    var item = layer.children[i];
+    if (!item || item.visible === false) continue;
+    if (item.data && (item.data.fillable || item.data.outline || item.data.mediaFill || item.data.pencilFill)) continue;
+    if (item.className === 'Raster') {
+      if (isMediaStroke(item) && rasterHasInk(item, point, 2.5)) return item;
+      continue;
+    }
+    if (item.hitTest && item.hitTest(point, { stroke: true, fill: false, tolerance: 5 })) return item;
+  }
+  return null;
+}
+
+function removeEraserItem(item) {
+  var layer = item.parent;
+  var index = item.index;
+  pushUndo(new RemoveItemCmd(item, layer, index));
+  item.remove();
 }
 
 function cloneFill(item) {
@@ -212,15 +257,10 @@ export function setupTools(cvs) {
       var size = S.tool === 'crayon' ? S.crayonSz : S.tool === 'watercolor' ? S.waterSz : S.pencilSz;
       S.pencilStroke = startMediaStroke(region, pt, S.color, size, S.stayInLines, S.tool);
     } else if (S.tool === 'eraser') {
-      var pencilHit = layers.patLayer.hitTest(pt, { fill: true, tolerance: 2 });
-      if (pencilHit && pencilHit.item && pencilHit.item.data && (pencilHit.item.data.mediaFill || pencilHit.item.data.mediaStroke || pencilHit.item.data.pencilFill || pencilHit.item.data.pencilStroke)) {
-        pushUndo(new BrushCmd(pencilHit.item, pencilHit.item.parent));
-        pencilHit.item.remove(); return;
-      }
-      var freeHit = layers.brushLayer.hitTest(pt, { fill: true, stroke: true, tolerance: 5 });
-      if (freeHit && freeHit.item) {
-        pushUndo(new BrushCmd(freeHit.item, layers.brushLayer));
-        freeHit.item.remove(); return;
+      var strokeHit = hitVisibleStroke(layers.brushLayer, pt) || hitVisibleStroke(layers.patLayer, pt);
+      if (strokeHit) {
+        removeEraserItem(strokeHit);
+        return;
       }
       var eItem = hitFillable(pt);
       if (eItem) paintRegion(eItem, new paper.Color('white'), null);
