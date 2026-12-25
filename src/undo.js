@@ -42,6 +42,20 @@ export class BrushCmd {
   redo() { this.layer.addChild(this.p); this.removed = false; }
 }
 
+export class RemoveItemCmd {
+  constructor(item, layer, index) {
+    this.item = item;
+    this.layer = layer;
+    this.index = index;
+  }
+  undo() {
+    if (!this.layer) return;
+    var idx = Math.max(0, Math.min(this.index, this.layer.children.length));
+    this.layer.insertChild(idx, this.item);
+  }
+  redo() { this.item.remove(); }
+}
+
 export class RegionPaintCmd {
   constructor(item, oldFill, newFill, oldOverlays, newOverlay, layer) {
     this.item = item;

@@ -1,7 +1,7 @@
 import paper from 'paper';
 import { S } from './state.js';
 import { layers, updZoomUI, zoomToFit, clientToProject, applyPinch } from './canvas.js';
-import { pushUndo, doUndo, doRedo, BrushCmd, RegionPaintCmd } from './undo.js';
+import { pushUndo, doUndo, doRedo, BrushCmd, RegionPaintCmd, RemoveItemCmd } from './undo.js';
 import { toast, updateColorUI, setTool } from './ui.js';
 import { rememberColor } from './color-picker.js';
 import { paperColorToHex } from './color-utils.js';
@@ -20,18 +20,58 @@ function hitFillable(point) {
   return null;
 }
 
-function cloneFill(item) {
-  return item.fillColor ? item.fillColor.clone() : new paper.Color('white');
+function isMediaStroke(item) {
+  return !!(item && item.data && (item.data.mediaStroke || item.data.pencilStroke));
 }
 
-function mediaHitItem(item) {
-  while (item) {
-    if (item.data && (item.data.mediaFill || item.data.mediaStroke || item.data.pencilFill || item.data.pencilStroke || item.data.penStroke)) {
-      return item;
+function rasterHasInk(raster, point, radius) {
+  if (!raster || !raster.bounds || !raster.bounds.contains(point)) return false;
+  var local = raster.globalToLocal(point);
+  var cx = local.x + raster.size.width / 2;
+  var cy = local.y + raster.size.height / 2;
+  var r = radius == null ? 2 : radius;
+  var x0 = Math.max(0, Math.floor(cx - r));
+  var y0 = Math.max(0, Math.floor(cy - r));
+  var x1 = Math.min(raster.size.width - 1, Math.ceil(cx + r));
+  var y1 = Math.min(raster.size.height - 1, Math.ceil(cy + r));
+  for (var y = y0; y <= y1; y++) {
+    for (var x = x0; x <= x1; x++) {
+      var pixel = raster.getPixel(x, y);
+      if (pixel && pixel.alpha > 0.08) return true;
     }
-    item = item.parent;
+  }
+  return false;
+}
+
+function hitVisibleStroke(layer, point) {
+  if (!layer) return null;
+  for (var i = layer.children.length - 1; i >= 0; i--) {
+    var item = layer.children[i];
+    if (!item || item.visible === false) continue;
+    if (item.data && (item.data.fillable || item.data.outline || item.data.mediaFill || item.data.pencilFill)) continue;
+    if (item.className === 'Raster') {
+      if (isMediaStroke(item) && rasterHasInk(item, point, 2.5)) return item;
+      continue;
+    }
+    if (item.className === 'Group' && item.data && item.data.penStroke) {
+      var penPath = item.children && item.children[1];
+      if (penPath && penPath.hitTest && penPath.hitTest(point, { stroke: true, fill: false, tolerance: 5 })) return item;
+      continue;
+    }
+    if (item.hitTest && item.hitTest(point, { stroke: true, fill: false, tolerance: 5 })) return item;
   }
   return null;
+}
+
+function removeEraserItem(item) {
+  var layer = item.parent;
+  var index = item.index;
+  pushUndo(new RemoveItemCmd(item, layer, index));
+  item.remove();
+}
+
+function cloneFill(item) {
+  return item.fillColor ? item.fillColor.clone() : new paper.Color('white');
 }
 
 function paintRegion(item, newFill, makeOverlay) {
@@ -240,17 +280,10 @@ export function setupTools(cvs) {
       var size = S.tool === 'watercolor' ? S.waterSz : S.pencilSz;
       S.pencilStroke = startMediaStroke(region, pt, S.color, size, S.stayInLines, S.tool);
     } else if (S.tool === 'eraser') {
-      var pencilHit = layers.patLayer.hitTest(pt, { fill: true, tolerance: 2 });
-      var pencilItem = mediaHitItem(pencilHit && pencilHit.item);
-      if (pencilItem) {
-        pushUndo(new BrushCmd(pencilItem, pencilItem.parent));
-        pencilItem.remove(); return;
-      }
-      var freeHit = layers.brushLayer.hitTest(pt, { fill: true, stroke: true, tolerance: 5 });
-      var freeItem = mediaHitItem(freeHit && freeHit.item) || (freeHit && freeHit.item);
-      if (freeItem) {
-        pushUndo(new BrushCmd(freeItem, layers.brushLayer));
-        freeItem.remove(); return;
+      var strokeHit = hitVisibleStroke(layers.brushLayer, pt) || hitVisibleStroke(layers.patLayer, pt);
+      if (strokeHit) {
+        removeEraserItem(strokeHit);
+        return;
       }
       var eItem = hitFillable(pt);
       if (eItem) paintRegion(eItem, new paper.Color('white'), null);
