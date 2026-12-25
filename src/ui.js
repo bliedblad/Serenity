@@ -87,9 +87,13 @@ function applyPickedHex(hex) {
   updateColorUI();
 }
 
+var TOOL_LABELS = { fill: 'Fill', pen: 'Pen', pencil: 'Pencil', watercolor: 'Watercolor', eraser: 'Eraser' };
+
 function paintToolIcons() {
   var btnIcon = document.getElementById('tool-btn-icon');
+  var btnLabel = document.getElementById('tool-btn-label');
   if (btnIcon) btnIcon.innerHTML = toolIcon(S.tool);
+  if (btnLabel) btnLabel.textContent = TOOL_LABELS[S.tool] || S.tool;
   document.querySelectorAll('.tool-pick-icon').forEach(function (el) {
     el.innerHTML = toolIcon(el.dataset.icon);
   });
@@ -284,9 +288,11 @@ export function setTool(t) {
   document.querySelectorAll('[data-fill]').forEach(function (x) { x.classList.toggle('active', x.dataset.fill === S.fillStyle); });
   syncSwitch(document.getElementById('stay-lines'), S.stayInLines);
   var btnIcon = document.getElementById('tool-btn-icon');
+  var btnLabel = document.getElementById('tool-btn-label');
   if (btnIcon) btnIcon.innerHTML = toolIcon(t);
+  if (btnLabel) btnLabel.textContent = TOOL_LABELS[t] || t;
   var toolBtn = document.getElementById('tool-btn');
-  if (toolBtn) toolBtn.setAttribute('aria-label', t.charAt(0).toUpperCase() + t.slice(1) + ' tool');
+  if (toolBtn) toolBtn.setAttribute('aria-label', (TOOL_LABELS[t] || t) + ' tool');
   var cvs = document.getElementById('canvas');
   cvs.style.cursor = 'crosshair';
   if (t === 'fill' && S.fillStyle === 'gradient') {

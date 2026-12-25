@@ -96,6 +96,11 @@ export function setupZoomPan(cvs, S) {
     updZoomUI();
   };
   document.getElementById('zoom-fit').onclick = zoomToFit;
+  var pct = document.getElementById('zoom-pct');
+  if (pct) pct.onclick = function () {
+    paper.view.zoom = 1;
+    updZoomUI();
+  };
 }
 
 export function applyPinch(cvs, start, t1, t2) {
