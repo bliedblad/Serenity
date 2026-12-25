@@ -19,3 +19,10 @@
     max-height:min(70vh, calc(100vh - 150px - env(safe-area-inset-top) - env(safe-area-inset-bottom)))
   }
 }
+@media(orientation:portrait){
+  .studio-tray{
+    left:calc(12px + env(safe-area-inset-left));
+    right:auto;
+    width:min(280px, calc(100vw - 24px))
+  }
+}
