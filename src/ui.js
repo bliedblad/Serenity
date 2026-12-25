@@ -519,6 +519,11 @@ export function setupUI() {
   window.addEventListener('resize', function () {
     var fly = document.getElementById('tool-flyout');
     if (fly && !fly.hidden) placeToolFlyout();
+    HEADER_POPS.forEach(function (entry) {
+      var pop = document.getElementById(entry.pop);
+      var btn = document.getElementById(entry.btn);
+      if (pop && !pop.hidden) placeHeaderPop(pop, btn);
+    });
   });
 
   document.addEventListener('pointerdown', function (ev) {

@@ -3,9 +3,9 @@
     padding:calc(6px + env(safe-area-inset-top)) calc(6px + env(safe-area-inset-right)) 6px calc(6px + env(safe-area-inset-left));
     flex-wrap:nowrap
   }
-  .header-cluster{justify-content:center}
+  .header-cluster{justify-content:stretch}
   .tb{min-height:44px;padding:8px 9px;font-size:12px}
 }
 @media(max-width:900px){
-  .zoom{bottom:calc(54px + env(safe-area-inset-bottom))}
+  .zoom{bottom:calc(62px + env(safe-area-inset-bottom))}
 }
