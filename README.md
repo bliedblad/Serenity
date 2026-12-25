@@ -25,10 +25,10 @@ Built for stillness. Open it when the day feels loud.
 ### 🖌️ Tools
 | Tool | Shortcut | Description |
 |------|----------|-------------|
-| **Fill** | `F` | Click any region to flood-fill with a solid color or a textured pencil/crayon fill |
-| **Brush** | `B` | Freehand drawing with adjustable size and opacity |
-| **Pencil** | `P` | Textured colored-pencil strokes that stay inside the region where the stroke starts |
+| **Fill** | `F` | Click any region to flood-fill with Solid or Crayon / Colored Pencil |
 | **Gradient** | `G` | Apply linear or radial gradients with start/end stops, swap, and angle |
+| **Pencil** | `P` | Dry colored-pencil strokes; Stay in lines clips to the starting region, Free-draw does not |
+| **Brush** | `B` | Freehand drawing with adjustable size and opacity |
 | **Eraser** | `E` | Reset filled regions or remove brush strokes |
 | **Eyedropper** | `I` | Sample any color from the canvas |
 
@@ -120,7 +120,7 @@ npm run build
 Builds optimized static files into `docs/` for GitHub Pages.
 
 ### Option 3: GitHub Pages
-The site auto-deploys via **GitHub Actions** on every push to `main` at [https://bliedblad.github.io/Stillness/](https://bliedblad.github.io/Stillness/). The workflow installs dependencies, builds with Vite (`base: '/Stillness/'`), and publishes the `docs/` output.
+The site auto-deploys via **GitHub Actions** on every push to `main` at [https://bliedblad.github.io/Stillness/](https://bliedblad.github.io/Stillness/). Hang Drum music is synthesized in the browser and starts from the Music toggle, including on iPad Safari. The workflow installs dependencies, builds with Vite (`base: '/Stillness/'`), and publishes the `docs/` output.
 
 ---
 

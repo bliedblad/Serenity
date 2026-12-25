@@ -7,6 +7,7 @@ import './styles/mobile.css';
 import { S, PALETTE } from './state.js';
 import { setupCanvas, resizeCanvas, zoomToFit, setupZoomPan, restoreLayers } from './canvas.js';
 import './styles/color-picker.css';
+import { setHandpanVolume } from './handpan.js';
 import { updUndoUI, doUndo, doRedo } from './undo.js';
 import { setupUI, loadPattern } from './ui.js';
 import { setupTools } from './tools.js';
@@ -17,7 +18,10 @@ import LZString from 'lz-string';
 // Paper.js setup
 const cvs = setupCanvas();
 resizeCanvas();
-window.addEventListener('resize', resizeCanvas);
+window.addEventListener('resize', function () {
+  resizeCanvas();
+  zoomToFit();
+});
 
 // Initialize default colors
 S.color = new paper.Color(PALETTE[0]);
@@ -66,4 +70,5 @@ updUndoUI();
   }
 })();
 
+setHandpanVolume(S.vol);
 setupOnboarding();

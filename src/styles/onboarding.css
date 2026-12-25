@@ -1,7 +1,7 @@
 .onboarding-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(10, 10, 24, 0.85);
+  background: rgba(44, 42, 40, 0.45);
   z-index: 1000;
   display: flex;
   align-items: center;
@@ -17,8 +17,8 @@
 }
 
 .onboarding-card {
-  background: #1e1e38;
-  border: 1px solid #2a2a4a;
+  background: #f7f2ea;
+  border: 1px solid rgba(44,42,40,.12);
   border-radius: 16px;
   box-shadow: 0 12px 48px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(108, 99, 255, 0.1);
   width: 420px;
@@ -41,7 +41,7 @@
 .onboarding-step h2 {
   font-size: 22px;
   font-weight: 600;
-  color: #e8e8f0;
+  color: #2c2a28;
   margin-bottom: 8px;
 }
 
@@ -55,7 +55,7 @@
 .onboarding-step p {
   font-size: 14px;
   line-height: 1.6;
-  color: #a0a0b8;
+  color: #5c5854;
   margin-bottom: 6px;
 }
 

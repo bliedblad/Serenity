@@ -1,4 +1,5 @@
 import paper from 'paper';
+import { SZ } from './state.js';
 import { layers } from './canvas.js';
 import { hexToRgb, paperColorToHex } from './color-utils.js';
 
@@ -22,25 +23,22 @@ function smoothNoise(x, y) {
 }
 
 export function paperGrain(x, y) {
-  var n = smoothNoise(x * 0.085, y * 0.085) * 0.55
-    + smoothNoise(x * 0.27, y * 0.27) * 0.3
-    + hash2(x * 1.7, y * 1.9) * 0.15;
-  var fiber = 0.5 + 0.5 * Math.sin(x * 0.37 + y * 0.11);
-  return n * 0.82 + fiber * 0.18;
+  var tooth = hash2(Math.floor(x * 1.85), Math.floor(y * 1.85));
+  var fiber = 0.5 + 0.5 * Math.sin(x * 0.91 + y * 0.17);
+  var coarse = smoothNoise(x * 0.19, y * 0.19);
+  return tooth * 0.5 + fiber * 0.22 + coarse * 0.28;
 }
 
 export function regionKey(item) {
-  if (!item) return '';
+  if (!item) return 'free';
   var b = item.bounds;
   return (item.pathData || '') + '|' + b.x.toFixed(1) + ',' + b.y.toFixed(1) + ',' + b.width.toFixed(1);
 }
 
 function path2DFromItem(item) {
-  try {
-    return new Path2D(item.pathData);
-  } catch (e) {
-    return null;
-  }
+  if (!item || !item.pathData) return null;
+  try { return new Path2D(item.pathData); }
+  catch (e) { return null; }
 }
 
 function makeCanvas(w, h) {
@@ -53,6 +51,7 @@ function makeCanvas(w, h) {
 function rasterFromCanvas(canvas, bounds) {
   var raster = new paper.Raster(canvas);
   raster.position = bounds.center;
+  raster.blendMode = 'multiply';
   return raster;
 }
 
@@ -68,18 +67,61 @@ export function findRegionOverlays(item) {
 }
 
 function insertAboveRegion(item, node) {
+  if (!item) {
+    layers.brushLayer.addChild(node);
+    return;
+  }
   var parent = item.parent || layers.patLayer;
   parent.insertChild(item.index + 1, node);
 }
 
-export function removeRegionOverlays(item) {
-  findRegionOverlays(item).forEach(function (child) { child.remove(); });
+function depositDisk(ctx, bounds, cx, cy, radius, rgb, strength) {
+  var x0 = Math.max(0, Math.floor(cx - bounds.x - radius - 1));
+  var y0 = Math.max(0, Math.floor(cy - bounds.y - radius - 1));
+  var x1 = Math.min(ctx.canvas.width, Math.ceil(cx - bounds.x + radius + 1));
+  var y1 = Math.min(ctx.canvas.height, Math.ceil(cy - bounds.y + radius + 1));
+  var w = x1 - x0, h = y1 - y0;
+  if (w <= 0 || h <= 0) return;
+  var img = ctx.getImageData(x0, y0, w, h);
+  var data = img.data;
+  var r2 = radius * radius;
+  for (var y = 0; y < h; y++) {
+    for (var x = 0; x < w; x++) {
+      var gx = bounds.x + x0 + x;
+      var gy = bounds.y + y0 + y;
+      var dx = gx - cx, dy = gy - cy;
+      var d2 = dx * dx + dy * dy;
+      if (d2 > r2) continue;
+      var grain = paperGrain(gx, gy);
+      if (grain < 0.34) continue;
+      var falloff = 1 - Math.sqrt(d2) / radius;
+      var add = strength * falloff * (0.22 + grain * 0.7);
+      if (add <= 0.01) continue;
+      var i = (y * w + x) * 4;
+      var oa = data[i + 3] / 255;
+      var na = 1 - (1 - oa) * (1 - Math.min(0.92, add));
+      var shade = 0.62 + grain * 0.38;
+      var pr = rgb.r * shade, pg = rgb.g * shade, pb = rgb.b * shade;
+      if (oa < 0.01) {
+        data[i] = pr; data[i + 1] = pg; data[i + 2] = pb;
+      } else {
+        data[i] = Math.min(data[i], data[i] * (1 - add) + pr * add);
+        data[i + 1] = Math.min(data[i + 1], data[i + 1] * (1 - add) + pg * add);
+        data[i + 2] = Math.min(data[i + 2], data[i + 2] * (1 - add) + pb * add);
+        data[i] = Math.min(data[i], pr + (data[i] - pr) * 0.35);
+        data[i + 1] = Math.min(data[i + 1], pg + (data[i + 1] - pg) * 0.35);
+        data[i + 2] = Math.min(data[i + 2], pb + (data[i + 2] - pb) * 0.35);
+      }
+      data[i + 3] = Math.round(Math.max(oa, na) * 255);
+    }
+  }
+  ctx.putImageData(img, x0, y0);
 }
 
 export function createPencilFill(item, color) {
   var bounds = item.bounds.expand(2);
   var canvas = makeCanvas(bounds.width, bounds.height);
-  var ctx = canvas.getContext('2d');
+  var ctx = canvas.getContext('2d', { willReadFrequently: true });
   var hex = paperColorToHex(color);
   var rgb = hexToRgb(hex);
   var img = ctx.createImageData(canvas.width, canvas.height);
@@ -90,17 +132,20 @@ export function createPencilFill(item, color) {
     for (var x = 0; x < canvas.width; x++) {
       var gx = ox + x, gy = oy + y;
       var grain = paperGrain(gx, gy);
-      var hatch = 0.5 + 0.5 * Math.sin((gx * 0.9 + gy * 0.35) * 0.85);
-      var cross = 0.5 + 0.5 * Math.sin((gx * -0.4 + gy * 1.1) * 0.7);
-      var tooth = grain * 0.5 + hatch * 0.32 + cross * 0.18;
-      var cover = tooth < 0.38 ? 0.22 + tooth * 0.55 : 0.62 + tooth * 0.34;
-      var shade = 0.7 + grain * 0.38;
-      var paperShow = (1 - cover) * 0.55;
+      var hatch = ((Math.floor(gx + gy * 0.35) % 3) === 0) ? 1 : 0;
+      var cross = ((Math.floor(gx * 0.4 - gy) % 4) === 0) ? 0.55 : 0;
+      var tooth = grain * 0.72 + hatch * 0.2 + cross * 0.08;
       var i = (y * canvas.width + x) * 4;
-      data[i] = Math.min(255, rgb.r * shade * cover + 255 * paperShow + 18);
-      data[i + 1] = Math.min(255, rgb.g * shade * cover + 252 * paperShow + 16);
-      data[i + 2] = Math.min(255, rgb.b * shade * cover + 245 * paperShow + 12);
-      data[i + 3] = 255;
+      if (tooth < 0.4) {
+        data[i + 3] = 0;
+        continue;
+      }
+      var cover = Math.min(1, 0.42 + (tooth - 0.4) * 1.15);
+      var shade = 0.58 + grain * 0.42;
+      data[i] = Math.round(rgb.r * shade);
+      data[i + 1] = Math.round(rgb.g * shade);
+      data[i + 2] = Math.round(rgb.b * shade);
+      data[i + 3] = Math.round(255 * cover);
     }
   }
   ctx.putImageData(img, 0, 0);
@@ -123,30 +168,33 @@ export function createPencilFill(item, color) {
   return raster;
 }
 
-export function startPencilStroke(item, point, color, size) {
-  var bounds = item.bounds.expand(size + 4);
+export function startPencilStroke(item, point, color, size, stayInLines) {
+  var bounds = stayInLines && item
+    ? item.bounds.expand(size + 4)
+    : new paper.Rectangle(0, 0, SZ, SZ);
   var canvas = makeCanvas(bounds.width, bounds.height);
-  var ctx = canvas.getContext('2d');
+  var ctx = canvas.getContext('2d', { willReadFrequently: true });
   var stroke = {
-    item: item,
+    item: stayInLines ? item : null,
+    clipItem: stayInLines ? item : null,
     bounds: bounds,
     canvas: canvas,
     ctx: ctx,
     color: color.clone ? color.clone() : color,
     hex: paperColorToHex(color),
+    rgb: hexToRgb(paperColorToHex(color)),
     size: size,
     last: point.clone(),
     raster: null,
-    seed: Math.random() * 1000
+    stayInLines: !!stayInLines
   };
-  stampPencil(stroke, point.x, point.y);
-  clipStrokeCanvas(stroke);
+  depositDisk(ctx, bounds, point.x, point.y, Math.max(1.4, size / 2), stroke.rgb, 0.55);
+  if (stroke.stayInLines) clipStrokeCanvas(stroke);
   stroke.raster = placeStrokeRaster(stroke);
   return stroke;
 }
 
 function placeStrokeRaster(stroke) {
-  layers.patLayer.activate();
   if (stroke.raster) stroke.raster.remove();
   var raster = rasterFromCanvas(stroke.canvas, stroke.bounds);
   raster.data.pencilStroke = true;
@@ -156,69 +204,51 @@ function placeStrokeRaster(stroke) {
   return raster;
 }
 
-function stampPencil(stroke, x, y) {
-  var ctx = stroke.ctx;
-  var rgb = hexToRgb(stroke.hex);
-  var r = Math.max(1.2, stroke.size / 2);
-  var ox = stroke.bounds.x, oy = stroke.bounds.y;
-  var count = Math.max(14, Math.round(stroke.size * 3.2));
-  for (var i = 0; i < count; i++) {
-    var a = hash2(x + i * 0.17, y + stroke.seed) * Math.PI * 2;
-    var d = hash2(y + i * 0.31, x + stroke.seed) * r;
-    var px = x + Math.cos(a) * d;
-    var py = y + Math.sin(a) * d;
-    var grain = paperGrain(px, py);
-    if (grain < 0.18) continue;
-    var alpha = 0.22 + grain * 0.62;
-    var shade = 0.72 + grain * 0.34;
-    ctx.fillStyle = 'rgba(' + Math.round(rgb.r * shade) + ',' + Math.round(rgb.g * shade) + ',' + Math.round(rgb.b * shade) + ',' + alpha.toFixed(3) + ')';
-    ctx.beginPath();
-    ctx.arc(px - ox, py - oy, 0.7 + grain * 1.45, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  // Soft core so the stroke reads as layered pigment, not a flat marker.
-  var coreGrain = paperGrain(x, y);
-  ctx.fillStyle = 'rgba(' + rgb.r + ',' + rgb.g + ',' + rgb.b + ',' + (0.08 + coreGrain * 0.16).toFixed(3) + ')';
-  ctx.beginPath();
-  ctx.arc(x - ox, y - oy, r * 0.55, 0, Math.PI * 2);
-  ctx.fill();
-}
-
 export function extendPencilStroke(stroke, point) {
   if (!stroke) return;
   var from = stroke.last;
   var dist = from.getDistance(point);
-  var step = Math.max(0.8, stroke.size * 0.18);
+  var step = Math.max(0.7, stroke.size * 0.16);
   var n = Math.max(1, Math.ceil(dist / step));
+  var radius = Math.max(1.4, stroke.size / 2);
   for (var i = 1; i <= n; i++) {
     var t = i / n;
-    stampPencil(stroke, from.x + (point.x - from.x) * t, from.y + (point.y - from.y) * t);
+    depositDisk(
+      stroke.ctx, stroke.bounds,
+      from.x + (point.x - from.x) * t,
+      from.y + (point.y - from.y) * t,
+      radius, stroke.rgb, 0.5
+    );
   }
   stroke.last = point.clone();
-  clipStrokeCanvas(stroke);
+  if (stroke.stayInLines) clipStrokeCanvas(stroke);
   placeStrokeRaster(stroke);
 }
 
 function clipStrokeCanvas(stroke) {
-  var p2d = path2DFromItem(stroke.item);
+  var p2d = path2DFromItem(stroke.clipItem);
   if (!p2d) return;
   var src = stroke.canvas;
   var clipped = makeCanvas(src.width, src.height);
-  var ctx = clipped.getContext('2d');
+  var ctx = clipped.getContext('2d', { willReadFrequently: true });
   ctx.save();
   ctx.translate(-stroke.bounds.x, -stroke.bounds.y);
   ctx.clip(p2d);
   ctx.drawImage(src, stroke.bounds.x, stroke.bounds.y);
   ctx.restore();
   stroke.canvas = clipped;
-  stroke.ctx = clipped.getContext('2d');
+  stroke.ctx = clipped.getContext('2d', { willReadFrequently: true });
 }
 
 export function finishPencilStroke(stroke) {
   if (!stroke) return null;
-  clipStrokeCanvas(stroke);
+  if (stroke.stayInLines) clipStrokeCanvas(stroke);
   var raster = placeStrokeRaster(stroke);
   raster.data.pencilStroke = true;
   raster.data.regionKey = regionKey(stroke.item);
   return raster;
+}
+
+export function cancelPencilStroke(stroke) {
+  if (stroke && stroke.raster) stroke.raster.remove();
 }

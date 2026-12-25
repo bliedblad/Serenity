@@ -1,9 +1,9 @@
 import paper from 'paper';
-import { S, PALETTE, THEMES, setPalette, PAT_NAMES, SND_NAMES } from './state.js';
+import { S, PALETTE, THEMES, setPalette, PAT_NAMES } from './state.js';
 import { layers, zoomToFit, rebuildOutlines } from './canvas.js';
 import { undo, redo, updUndoUI } from './undo.js';
 import { generators } from './patterns/index.js';
-import { playSound } from './audio.js';
+import { toggleHandpan, setHandpanVolume, unlockHandpan } from './handpan.js';
 import { getGalleryItems, loadFromGallery, deleteFromGallery } from './export.js';
 import { paperColorToHex } from './color-utils.js';
 import {
@@ -62,6 +62,14 @@ export function setTool(t) {
   document.getElementById('pencil-cfg').style.display = t === 'pencil' ? 'block' : 'none';
   document.getElementById('fill-cfg').style.display = t === 'fill' ? 'block' : 'none';
   document.getElementById('grad-cfg').style.display = t === 'gradient' ? 'block' : 'none';
+  var stay = document.getElementById('stay-lines');
+  var free = document.getElementById('free-draw');
+  if (stay && free) {
+    stay.classList.toggle('active', S.stayInLines);
+    free.classList.toggle('active', !S.stayInLines);
+    stay.setAttribute('aria-pressed', S.stayInLines ? 'true' : 'false');
+    free.setAttribute('aria-pressed', S.stayInLines ? 'false' : 'true');
+  }
   var cvs = document.getElementById('canvas');
   cvs.style.cursor = 'crosshair';
   if (t === 'gradient') {
@@ -144,6 +152,27 @@ export function setupUI() {
     };
   });
 
+  function setStay(on) {
+    S.stayInLines = on;
+    setTool(S.tool === 'pencil' ? 'pencil' : S.tool);
+  }
+  document.getElementById('stay-lines').onclick = function () { setStay(true); setTool('pencil'); };
+  document.getElementById('free-draw').onclick = function () { setStay(false); setTool('pencil'); };
+  document.getElementById('pencil-only').onclick = function () {
+    S.pencilOnly = !S.pencilOnly;
+    this.classList.toggle('active', S.pencilOnly);
+    this.setAttribute('aria-pressed', S.pencilOnly ? 'true' : 'false');
+  };
+
+  var musicBtn = document.getElementById('music-btn');
+  musicBtn.onclick = function () {
+    unlockHandpan().then(function () { return toggleHandpan(); }).then(function (on) {
+      S.musicOn = !!on;
+      musicBtn.classList.toggle('active', S.musicOn);
+      musicBtn.textContent = S.musicOn ? 'Mute' : 'Music';
+    }).catch(function () { toast('Tap again to start music'); });
+  };
+
   document.querySelectorAll('[data-gt]').forEach(function (b) {
     b.onclick = function () {
       S.gradType = b.dataset.gt;
@@ -171,19 +200,12 @@ export function setupUI() {
     pgrid.appendChild(b);
   });
 
-  var sgrid = document.getElementById('snd-grid');
-  SND_NAMES.forEach(function (name, i) {
-    var b = document.createElement('button'); b.className = 'sbtn' + (i === 0 ? ' active' : ''); b.textContent = name;
-    b.onclick = function () {
-      S.snd = i;
-      document.querySelectorAll('.sbtn').forEach(function (x, j) {
-        if (x.parentElement === sgrid) x.classList.toggle('active', j === i);
-      });
-      playSound();
-    };
-    sgrid.appendChild(b);
-  });
-  document.getElementById('vol').oninput = function () { S.vol = this.value / 100; document.getElementById('vol-v').textContent = this.value; };
+  document.getElementById('vol').oninput = function () {
+    S.vol = this.value / 100;
+    document.getElementById('vol-v').textContent = this.value;
+    setHandpanVolume(S.vol);
+  };
+  setHandpanVolume(S.vol);
 
   setTool('fill');
   updateColorUI();
