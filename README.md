@@ -31,7 +31,7 @@ Built for stillness. Open it when the day feels loud.
 | **Watercolor** | `W` | Soft wet wash with feathered edges, pigment pooling, and translucent layering |
 | **Eraser** | `E` | Reset filled regions or remove drawn strokes |
 
-Sketch and Crayon live as Fill types, using the dry-grain textures from those media. Drawing tools sit in a fly-out on the bottom bar. **Stay in lines**, **Stylus only**, and **Music** live as toggles in the header Settings menu, along with music volume. Stay in lines applies to Pen, Pencil, and Watercolor.
+Sketch and Crayon live as Fill types, using the dry-grain textures from those media. Drawing tools sit in a fly-out on the bottom bar. The header holds Patterns, Undo, Redo, History, Clear, Export, Save, and Settings. **Stay in lines**, **Stylus only**, and **Music** live as toggles in Settings, along with music volume. Stay in lines applies to Pen, Pencil, and Watercolor. Save stores the current page in My Gallery.
 
 ### 🧩 10 Coloring Patterns
 - **Mandala** — 12-fold symmetry with 200+ fillable regions across 6 concentric rings
@@ -74,14 +74,14 @@ Subtle particle effects bloom outward when you fill a region — tiny motes of c
 - **Ocean** — Low-pass wave wash
 
 ### 🖼️ My Gallery
-Save your colored artworks to a personal gallery stored in your browser. Browse, revisit, and continue coloring any saved piece — your quiet collection grows over time.
+Tap Save to store the current coloring in a personal gallery in your browser. Open Export to browse, revisit, or delete saved pieces and continue coloring later.
 
 ### 🔗 Share
 - **Image sharing** — Export and share via the Web Share API on supported devices
 - **Shareable URL** — Generate a compact link (powered by LZ-String compression) that encodes your artwork so anyone can open and view it
 
 ### 📱 Mobile & Touch Support
-- Responsive sidebar that collapses for small screens
+- Header popovers for Patterns, Export, History, and Settings
 - Tap to fill, pinch to zoom, swipe to pan
 - Touch-optimized controls throughout
 

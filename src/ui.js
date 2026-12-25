@@ -23,9 +23,30 @@ function syncSwitch(el, on) {
   el.setAttribute('aria-pressed', on ? 'true' : 'false');
 }
 
-export function toast(msg) {
-  var t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show');
-  clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.classList.remove('show'); }, 1500);
+export function toast(msg, action) {
+  var t = document.getElementById('toast');
+  t.innerHTML = '';
+  var text = document.createElement('span');
+  text.textContent = msg;
+  t.appendChild(text);
+  if (action && action.label) {
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'toast-action';
+    btn.textContent = action.label;
+    btn.onclick = function (ev) {
+      ev.stopPropagation();
+      t.classList.remove('show');
+      if (action.onClick) action.onClick();
+    };
+    t.appendChild(btn);
+    t.classList.add('has-action');
+  } else {
+    t.classList.remove('has-action');
+  }
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { t.classList.remove('show'); }, action ? 3200 : 1500);
 }
 
 export function updateColorUI() {
@@ -111,34 +132,46 @@ export function toggleToolFlyout() {
   else closeToolFlyout();
 }
 
+var HEADER_POPS = [
+  { pop: 'patterns-pop', btn: 'patterns-btn' },
+  { pop: 'export-pop', btn: 'export-btn' },
+  { pop: 'history-pop', btn: 'history-btn' },
+  { pop: 'settings-pop', btn: 'settings-btn' }
+];
+
 function closeHeaderPops(except) {
-  ['history-pop', 'settings-pop'].forEach(function (id) {
-    if (id === except) return;
-    var el = document.getElementById(id);
+  HEADER_POPS.forEach(function (entry) {
+    if (entry.pop === except) return;
+    var el = document.getElementById(entry.pop);
     if (el) el.hidden = true;
+    var btn = document.getElementById(entry.btn);
+    if (btn) btn.classList.remove('on');
+    setExpanded(entry.btn, false);
   });
-  if (except !== 'history-pop') {
-    var historyBtn = document.getElementById('history-btn');
-    if (historyBtn) historyBtn.classList.remove('on');
-    setExpanded('history-btn', false);
-  }
-  if (except !== 'settings-pop') {
-    var settingsBtn = document.getElementById('settings-btn');
-    if (settingsBtn) settingsBtn.classList.remove('on');
-    setExpanded('settings-btn', false);
-  }
 }
 
 export function chromeOpen() {
   var fly = document.getElementById('tool-flyout');
-  var historyPop = document.getElementById('history-pop');
-  var settingsPop = document.getElementById('settings-pop');
-  return !!((fly && !fly.hidden) || (historyPop && !historyPop.hidden) || (settingsPop && !settingsPop.hidden));
+  if (fly && !fly.hidden) return true;
+  return HEADER_POPS.some(function (entry) {
+    var el = document.getElementById(entry.pop);
+    return el && !el.hidden;
+  });
 }
 
 export function closeChrome() {
   closeToolFlyout();
   closeHeaderPops();
+}
+
+function placeHeaderPop(pop, btn) {
+  if (!pop || !btn) return;
+  var br = btn.getBoundingClientRect();
+  var width = pop.offsetWidth || 260;
+  var left = br.left + br.width / 2 - width / 2;
+  left = Math.max(12, Math.min(left, window.innerWidth - width - 12));
+  pop.style.left = left + 'px';
+  pop.style.right = 'auto';
 }
 
 function toggleHeaderPop(popId, btnId) {
@@ -151,7 +184,18 @@ function toggleHeaderPop(popId, btnId) {
   pop.hidden = !open;
   if (btn) btn.classList.toggle('on', open);
   setExpanded(btnId, open);
+  if (open) placeHeaderPop(pop, btn);
   if (open && popId === 'history-pop') updUndoUI();
+  if (open && popId === 'export-pop') renderGallery();
+}
+
+export function openGallery() {
+  var pop = document.getElementById('export-pop');
+  if (!pop) return;
+  if (pop.hidden) toggleHeaderPop('export-pop', 'export-btn');
+  else renderGallery();
+  var grid = document.getElementById('gallery-grid');
+  if (grid) grid.scrollIntoView({ block: 'nearest' });
 }
 
 function resetClearConfirm() {
@@ -277,17 +321,6 @@ function selectGradientStop(which) {
 }
 
 export function setupUI() {
-  var hamburger = document.getElementById('hamburger-btn');
-  var sidebar = document.getElementById('sidebar');
-  var overlay = document.getElementById('sidebar-overlay');
-  function toggleSidebar() {
-    var open = sidebar.classList.toggle('open');
-    overlay.classList.toggle('show', open);
-    hamburger.setAttribute('aria-expanded', open ? 'true' : 'false');
-    if (open) closeChrome();
-  }
-  hamburger.addEventListener('click', toggleSidebar);
-  overlay.addEventListener('click', toggleSidebar);
   document.querySelectorAll('.opt-row').forEach(function (row) {
     row.addEventListener('click', function (ev) {
       if (ev.target.closest('.toggle')) return;
@@ -311,6 +344,14 @@ export function setupUI() {
     b.onclick = function () { setTool(b.dataset.tool); };
   });
 
+  document.getElementById('patterns-btn').onclick = function (ev) {
+    ev.stopPropagation();
+    toggleHeaderPop('patterns-pop', 'patterns-btn');
+  };
+  document.getElementById('export-btn').onclick = function (ev) {
+    ev.stopPropagation();
+    toggleHeaderPop('export-pop', 'export-btn');
+  };
   document.getElementById('history-btn').onclick = function (ev) {
     ev.stopPropagation();
     toggleHeaderPop('history-pop', 'history-btn');
@@ -319,6 +360,9 @@ export function setupUI() {
     ev.stopPropagation();
     toggleHeaderPop('settings-pop', 'settings-btn');
   };
+  document.addEventListener('stillness-open-gallery', function () {
+    openGallery();
+  });
   document.getElementById('clear-btn').onclick = function () {
     closeChrome();
     clearArtwork();
@@ -378,7 +422,7 @@ export function setupUI() {
   var pgrid = document.getElementById('pat-grid');
   PAT_NAMES.forEach(function (name, i) {
     var b = document.createElement('button'); b.className = 'pbtn' + (i === 0 ? ' active' : ''); b.textContent = name;
-    b.onclick = function () { loadPattern(i); };
+    b.onclick = function () { loadPattern(i); closeChrome(); };
     pgrid.appendChild(b);
   });
 
@@ -396,19 +440,16 @@ export function setupUI() {
   document.addEventListener('pointerdown', function (ev) {
     var fly = document.getElementById('tool-flyout');
     var toolBtn = document.getElementById('tool-btn');
-    var historyPop = document.getElementById('history-pop');
-    var settingsPop = document.getElementById('settings-pop');
-    var historyBtn = document.getElementById('history-btn');
-    var settingsBtn = document.getElementById('settings-btn');
     if (fly && !fly.hidden && !fly.contains(ev.target) && !(toolBtn && toolBtn.contains(ev.target))) {
       closeToolFlyout();
     }
-    if (historyPop && !historyPop.hidden && !historyPop.contains(ev.target) && !(historyBtn && historyBtn.contains(ev.target))) {
-      closeHeaderPops();
-    }
-    if (settingsPop && !settingsPop.hidden && !settingsPop.contains(ev.target) && !(settingsBtn && settingsBtn.contains(ev.target))) {
-      closeHeaderPops();
-    }
+    HEADER_POPS.forEach(function (entry) {
+      var pop = document.getElementById(entry.pop);
+      var btn = document.getElementById(entry.btn);
+      if (pop && !pop.hidden && !pop.contains(ev.target) && !(btn && btn.contains(ev.target))) {
+        closeHeaderPops();
+      }
+    });
   });
 
   setTool('fill');
@@ -423,13 +464,15 @@ export function renderGallery() {
     var wrap = document.createElement('div'); wrap.className = 'gallery-item';
     var img = document.createElement('img'); img.className = 'gallery-thumb';
     img.src = item.thumbnail; img.title = new Date(item.date).toLocaleDateString();
-    img.onclick = function () { loadFromGallery(item.id); };
+    img.onclick = function () { loadFromGallery(item.id); closeChrome(); };
     var del = document.createElement('button'); del.className = 'gallery-del';
     del.textContent = '\u00d7';
     del.onclick = function (e) { e.stopPropagation(); deleteFromGallery(item.id); renderGallery(); };
     wrap.appendChild(img); wrap.appendChild(del);
     grid.appendChild(wrap);
   });
+  var empty = document.getElementById('gallery-empty');
+  if (empty) empty.hidden = grid.children.length > 0;
 }
 
 export { rememberColor };

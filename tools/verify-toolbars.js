@@ -41,13 +41,15 @@ async function layout(page) {
       overflowX,
       clipped,
       hamburger: !!document.getElementById('hamburger-btn'),
-      actions: ['undo-btn', 'redo-btn', 'history-btn', 'clear-btn', 'save-btn', 'settings-btn'].every((id) => !!document.getElementById(id)),
-      sidebarOptions: !!document.querySelector('#sidebar .opt-list'),
-      sidebarPatterns: !!document.getElementById('pat-grid'),
-      sidebarExport: !!document.getElementById('x-png'),
-      sidebarGallery: !!document.getElementById('gallery-grid'),
-      stayInSidebar: !!document.querySelector('#sidebar #stay-lines'),
-      stayInSettings: !!document.querySelector('#settings-pop #stay-lines')
+      sidebar: !!document.getElementById('sidebar'),
+      actions: ['patterns-btn', 'undo-btn', 'redo-btn', 'history-btn', 'clear-btn', 'export-btn', 'save-btn', 'settings-btn'].every((id) => !!document.getElementById(id)),
+      headerOrder: [...document.querySelectorAll('#toolbar .header-actions .act')].map((b) => b.id).join(),
+      patternsIcon: !!document.querySelector('#patterns-btn img[src*="apple-touch-icon"]'),
+      stayInSettings: !!document.querySelector('#settings-pop #stay-lines'),
+      headerOverflow: (() => {
+        const header = document.getElementById('toolbar');
+        return header.scrollWidth > header.clientWidth + 1;
+      })()
     };
   });
 }
@@ -107,9 +109,11 @@ async function runViewport(browser, name, viewport) {
   assert(swatchFit, name + ' pigment swatches overlap the tool button or picker');
   assert(!ui.overflowX, name + ' horizontal overflow');
   assert(!ui.clipped, name + ' bottom bar controls clipped');
-  assert(ui.hamburger && ui.actions, name + ' missing hamburger or header actions');
-  assert(!ui.sidebarOptions && !ui.stayInSidebar, name + ' Options still in hamburger');
-  assert(ui.sidebarPatterns && ui.sidebarExport && ui.sidebarGallery, name + ' hamburger missing Patterns/Export/Gallery');
+  assert(!ui.hamburger && !ui.sidebar, name + ' hamburger or drawer still present');
+  assert(ui.actions, name + ' missing header actions');
+  assert(ui.headerOrder === 'patterns-btn,undo-btn,redo-btn,history-btn,clear-btn,export-btn,save-btn,settings-btn', name + ' header order: ' + ui.headerOrder);
+  assert(ui.patternsIcon, name + ' Patterns button missing app icon');
+  assert(!ui.headerOverflow, name + ' header overflowed');
   assert(ui.stayInSettings, name + ' Stay in lines missing from Settings');
 
   await page.screenshot({ path: ART + '/toolbar-' + name + '.png' });
@@ -221,31 +225,33 @@ async function runViewport(browser, name, viewport) {
   const musicLabel = await page.$eval('#music-label', (el) => el.textContent.trim());
   assert(musicLabel === 'Music', name + ' Music label is ' + musicLabel);
 
-  await page.click('#hamburger-btn');
-  await page.waitForSelector('#sidebar.open');
-  const tray = await page.evaluate(() => {
-    const side = document.getElementById('sidebar');
-    const r = side.getBoundingClientRect();
-    return {
-      width: r.width,
-      text: side.innerText,
-      options: /options/i.test(side.innerText)
-    };
-  });
-  assert(!tray.options, name + ' hamburger still shows Options');
-  if (viewport.isPortrait || viewport.height > viewport.width) {
-    assert(tray.width <= 292, name + ' portrait hamburger wider than 280px: ' + tray.width);
-  } else {
-    assert(tray.width <= 332, name + ' landscape hamburger wider than 320px: ' + tray.width);
-  }
-  await page.click('#hamburger-btn');
+  await page.keyboard.press('Escape');
+  await page.click('#patterns-btn');
+  await page.waitForSelector('#patterns-pop:not([hidden])');
+  const patternCount = await page.$$eval('#pat-grid .pbtn', (els) => els.length);
+  assert(patternCount === 13, name + ' expected 13 patterns, got ' + patternCount);
+  await page.screenshot({ path: ART + '/toolbar-' + name + '-patterns.png' });
+  await page.$$eval('#pat-grid .pbtn', (els) => els[1].click());
+  await sleep(200);
+  const floralActive = await page.$eval('#pat-grid .pbtn:nth-child(2)', (el) => el.classList.contains('active'));
+  assert(floralActive, name + ' Patterns did not switch to Floral');
 
-  const download = page.waitForSelector('#save-btn');
-  await download;
-  const client = await page.target().createCDPSession();
-  await client.send('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: ART });
+  await page.click('#export-btn');
+  await page.waitForSelector('#export-pop:not([hidden])');
+  const exportLabels = await page.$$eval('#export-pop .xbtn', (els) => els.map((el) => el.textContent.trim()));
+  assert(exportLabels.join('|') === 'Save as PNG|Save as SVG|Save Progress|Load Progress|Share Image|Share Link', name + ' export options: ' + exportLabels.join('|'));
+  await page.screenshot({ path: ART + '/toolbar-' + name + '-export.png' });
+  await page.keyboard.press('Escape');
+
+  await page.evaluate(() => localStorage.removeItem('stillness-gallery'));
   await page.click('#save-btn');
-  await sleep(400);
+  await sleep(200);
+  const galleryCount = await page.evaluate(() => JSON.parse(localStorage.getItem('stillness-gallery') || '[]').length);
+  assert(galleryCount >= 1, name + ' Save did not store a gallery item');
+  await page.click('#export-btn');
+  await page.waitForSelector('#export-pop:not([hidden])');
+  const thumbs = await page.$$eval('#gallery-grid .gallery-item', (els) => els.length);
+  assert(thumbs >= 1, name + ' saved gallery item is not visible');
 
   await page.close();
   return ui;

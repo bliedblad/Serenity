@@ -43,7 +43,12 @@ export function saveToGallery(cvs) {
   items.push(entry);
   if (items.length > MAX_GALLERY) items = items.slice(items.length - MAX_GALLERY);
   setGalleryItems(items);
-  toast('Saved to gallery!');
+  toast('Saved to gallery', {
+    label: 'View Gallery',
+    onClick: function () {
+      document.dispatchEvent(new CustomEvent('stillness-open-gallery'));
+    }
+  });
 }
 
 export function loadFromGallery(id) {
@@ -125,10 +130,6 @@ export function setupExport(cvs) {
     } catch (e) { toast('Load failed'); }
   };
 
-  document.getElementById('save-gallery').onclick = function () {
-    saveToGallery(cvs);
-    renderGallery();
-  };
 }
 
 function renderToBlob(cvs) {

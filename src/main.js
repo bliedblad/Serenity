@@ -1,16 +1,15 @@
 import paper from 'paper';
 import './styles/main.css';
 import './styles/toolbar.css';
-import './styles/sidebar.css';
 import './styles/mobile.css';
 import { S, PALETTE } from './state.js';
 import { setupCanvas, resizeCanvas, zoomToFit, setupZoomPan, restoreLayers } from './canvas.js';
 import './styles/color-picker.css';
 import { setHandpanVolume } from './handpan.js';
 import { updUndoUI, doUndo, doRedo } from './undo.js';
-import { setupUI, loadPattern } from './ui.js';
+import { setupUI, loadPattern, renderGallery } from './ui.js';
 import { setupTools } from './tools.js';
-import { setupExport, shareAsImage, shareAsUrl, savePng } from './export.js';
+import { setupExport, shareAsImage, shareAsUrl, saveToGallery } from './export.js';
 import LZString from 'lz-string';
 
 // Paper.js setup
@@ -35,7 +34,10 @@ setupExport(cvs);
 // Undo/redo toolbar buttons
 document.getElementById('undo-btn').onclick = doUndo;
 document.getElementById('redo-btn').onclick = doRedo;
-document.getElementById('save-btn').onclick = function () { savePng(cvs); };
+document.getElementById('save-btn').onclick = function () {
+  saveToGallery(cvs);
+  renderGallery();
+};
 
 // Share buttons
 document.getElementById('x-share-img').onclick = function () { shareAsImage(cvs); };

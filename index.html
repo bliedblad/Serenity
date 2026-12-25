@@ -18,8 +18,11 @@
 </div>
 
 <header id="toolbar" class="float-panel app-header" role="banner">
-  <button id="hamburger-btn" class="tb" title="Studio" aria-label="Open studio tray" aria-expanded="false" aria-controls="sidebar">☰</button>
   <div class="header-cluster header-actions" role="toolbar" aria-label="Studio actions">
+    <button class="act patterns-act" id="patterns-btn" title="Patterns" aria-label="Patterns" aria-expanded="false" aria-controls="patterns-pop">
+      <img src="apple-touch-icon.png" width="22" height="22" alt="">
+      <span>Patterns</span>
+    </button>
     <button class="act" id="undo-btn" title="Undo" aria-label="Undo" disabled>
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5.5 4 10.5l5 5 M4 10.5h10a4.75 4.75 0 0 1 0 9.5h-3"/></svg>
       <span>Undo</span>
@@ -36,7 +39,11 @@
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14 M10 7V4.5h4V7 M7 7l1 13h8l1-13"/></svg>
       <span>Clear</span>
     </button>
-    <button class="act" id="save-btn" title="Save image" aria-label="Save">
+    <button class="act" id="export-btn" title="Export" aria-label="Export" aria-expanded="false" aria-controls="export-pop">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6 M20 4l-9 9 M18 13v6H5V6h6"/></svg>
+      <span>Export</span>
+    </button>
+    <button class="act" id="save-btn" title="Save to gallery" aria-label="Save to gallery">
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11 M7.5 10.5 12 15l4.5-4.5 M5 19.5h14"/></svg>
       <span>Save</span>
     </button>
@@ -52,6 +59,30 @@
     <span id="zoom-pct">100%</span>
   </div>
 </header>
+
+<div id="patterns-pop" class="float-panel header-pop patterns-pop" hidden role="dialog" aria-label="Patterns">
+  <div class="panel-head">
+    <span>Patterns</span>
+    <span class="sub">Choose a coloring page.</span>
+  </div>
+  <div class="pgrid" id="pat-grid"></div>
+</div>
+
+<div id="export-pop" class="float-panel header-pop export-pop" hidden role="dialog" aria-label="Export">
+  <div class="panel-head">
+    <span>Export</span>
+    <span class="sub">Save, share, or reopen a coloring.</span>
+  </div>
+  <button class="xbtn" id="x-png">Save as PNG</button>
+  <button class="xbtn sec" id="x-svg">Save as SVG</button>
+  <button class="xbtn sec" id="x-save">Save Progress</button>
+  <button class="xbtn sec" id="x-load">Load Progress</button>
+  <button class="xbtn sec" id="x-share-img">Share Image</button>
+  <button class="xbtn sec" id="x-share-url">Share Link</button>
+  <div class="st">My Gallery</div>
+  <div id="gallery-grid"></div>
+  <p class="gallery-empty" id="gallery-empty">Saved pages appear here after you tap Save.</p>
+</div>
 
 <div id="history-pop" class="float-panel header-pop history-panel" hidden role="dialog" aria-label="History">
   <div class="panel-head">
@@ -82,22 +113,6 @@
     </div>
   </div>
 </div>
-
-<div id="sidebar-overlay"></div>
-<aside id="sidebar" class="float-panel studio-tray" role="complementary" aria-label="Studio">
-  <div class="st">Patterns</div>
-  <div class="pgrid" id="pat-grid"></div>
-  <div class="st">Export</div>
-  <button class="xbtn" id="x-png">Save as PNG</button>
-  <button class="xbtn sec" id="x-svg">Save as SVG</button>
-  <button class="xbtn sec" id="x-save">Save Progress</button>
-  <button class="xbtn sec" id="x-load">Load Progress</button>
-  <button class="xbtn sec" id="x-share-img">Share Image</button>
-  <button class="xbtn sec" id="x-share-url">Share Link</button>
-  <div class="st">My Gallery</div>
-  <div id="gallery-grid"></div>
-  <button class="xbtn sec" id="save-gallery">Save to Gallery</button>
-</aside>
 
 <aside id="color-dock" class="float-panel palette-bar" role="complementary" aria-label="Color bar">
   <button type="button" id="tool-btn" class="tool-btn" title="Tools" aria-label="Choose drawing tool" aria-haspopup="dialog" aria-expanded="false" aria-controls="tool-flyout">

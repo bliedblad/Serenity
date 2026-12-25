@@ -5,17 +5,4 @@
   }
   .header-cluster{justify-content:flex-start}
   .tb{min-height:44px;padding:8px 9px;font-size:12px}
-  .studio-tray{
-    left:8px;right:auto;width:min(320px, calc(100vw - 16px));
-    top:calc(58px + env(safe-area-inset-top));
-    bottom:auto;
-    max-height:min(70vh, calc(100vh - 150px - env(safe-area-inset-top) - env(safe-area-inset-bottom)))
-  }
-}
-@media(orientation:portrait){
-  .studio-tray{
-    left:calc(12px + env(safe-area-inset-left));
-    right:auto;
-    width:min(280px, calc(100vw - 24px))
-  }
 }
