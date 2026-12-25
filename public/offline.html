@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#efe8dc">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Stillness</title>
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="stylesheet" href="./fonts/fonts.css">
+<style>
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    background: #efe8dc;
+    color: #2c2a28;
+    font-family: 'Nunito Sans', sans-serif;
+  }
+  main {
+    min-height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    padding: 32px 24px;
+    text-align: center;
+    box-sizing: border-box;
+  }
+  img {
+    width: min(28vmin, 112px);
+    height: auto;
+    border-radius: 24px;
+    box-shadow: 0 10px 30px rgba(60, 48, 32, .08);
+  }
+  h1 {
+    margin: 0;
+    font-family: Fraunces, Georgia, serif;
+    font-weight: 600;
+    font-size: 28px;
+    letter-spacing: .01em;
+  }
+  p {
+    margin: 0;
+    max-width: 22em;
+    font-size: 16px;
+    line-height: 1.45;
+    color: rgba(44, 42, 40, .72);
+  }
+  button {
+    margin-top: 6px;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: .04em;
+    color: #f7f1e6;
+    background: #3d5a4c;
+    border: 0;
+    border-radius: 999px;
+    padding: 10px 20px;
+    cursor: pointer;
+  }
+  button:focus-visible {
+    outline: 2px solid #3d5a4c;
+    outline-offset: 3px;
+  }
+</style>
+</head>
+<body>
+<main>
+  <img src="./apple-touch-icon.png" width="112" height="112" alt="">
+  <h1>Stillness</h1>
+  <p>Please connect to the internet</p>
+  <button type="button" id="retry">Try Again</button>
+</main>
+<script>
+  document.getElementById('retry').onclick = function () {
+    location.reload();
+  };
+</script>
+</body>
+</html>
