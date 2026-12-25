@@ -95,10 +95,6 @@ try {
     const page = await browser.newPage();
     await page.setViewport({ width: 860, height: 860 });
 
-    // Suppress onboarding overlay before page scripts run
-    await page.evaluateOnNewDocument(() => {
-      localStorage.setItem('stillness-onboarded', '1');
-    });
     await page.goto(baseUrl, { waitUntil: 'networkidle0', timeout: 30000 });
 
     // Wait for the UI to initialise and select the pattern
