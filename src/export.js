@@ -1,7 +1,7 @@
 import paper from 'paper';
 import LZString from 'lz-string';
 import { S, SZ } from './state.js';
-import { layers, zoomToFit } from './canvas.js';
+import { layers, zoomToFit, restoreLayers } from './canvas.js';
 import { toast, renderGallery } from './ui.js';
 
 var GALLERY_KEY = 'stillness-gallery';
@@ -53,9 +53,7 @@ export function loadFromGallery(id) {
   try {
     paper.project.clear();
     paper.project.importJSON(item.projectJSON);
-    layers.patLayer = paper.project.layers[0] || paper.project.activeLayer;
-    layers.brushLayer = paper.project.layers[1] || new paper.Layer();
-    layers.patLayer.activate();
+    restoreLayers();
     S.pat = item.patternIndex || 0;
     document.querySelectorAll('.pbtn').forEach(function (b, i) { b.classList.toggle('active', i === S.pat); });
     zoomToFit();
@@ -117,9 +115,7 @@ export function setupExport(cvs) {
       if (!json) { toast('No saved progress'); return; }
       paper.project.clear();
       paper.project.importJSON(json);
-      layers.patLayer = paper.project.layers[0] || paper.project.activeLayer;
-      layers.brushLayer = paper.project.layers[1] || new paper.Layer();
-      layers.patLayer.activate();
+      restoreLayers();
       S.pat = +(localStorage.getItem('stillness-pat') || 0);
       document.querySelectorAll('.pbtn').forEach(function (b, i) { b.classList.toggle('active', i === S.pat); });
       zoomToFit();

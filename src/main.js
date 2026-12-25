@@ -5,7 +5,8 @@ import './styles/sidebar.css';
 import './styles/onboarding.css';
 import './styles/mobile.css';
 import { S, PALETTE } from './state.js';
-import { setupCanvas, resizeCanvas, zoomToFit, setupZoomPan, layers } from './canvas.js';
+import { setupCanvas, resizeCanvas, zoomToFit, setupZoomPan, restoreLayers } from './canvas.js';
+import './styles/color-picker.css';
 import { updUndoUI, doUndo, doRedo } from './undo.js';
 import { setupUI, loadPattern } from './ui.js';
 import { setupTools } from './tools.js';
@@ -51,9 +52,7 @@ updUndoUI();
       if (json) {
         paper.project.clear();
         paper.project.importJSON(json);
-        layers.patLayer = paper.project.layers[0] || paper.project.activeLayer;
-        layers.brushLayer = paper.project.layers[1] || new paper.Layer();
-        layers.patLayer.activate();
+        restoreLayers();
         zoomToFit();
         history.replaceState(null, '', window.location.pathname);
       } else {

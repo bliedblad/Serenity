@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Stillness — Coloring Book</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='%236c63ff'/></svg>">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
 </head>
 <body>
@@ -13,6 +14,7 @@
   <div class="tg" role="toolbar" aria-label="Drawing tools">
     <button class="tb active" data-tool="fill" title="Fill (F)" aria-label="Fill tool">&#9673; Fill</button>
     <button class="tb" data-tool="brush" title="Brush (B)" aria-label="Brush tool">&#9998; Brush</button>
+    <button class="tb" data-tool="pencil" title="Pencil (P)" aria-label="Pencil crayon tool">&#9999; Pencil</button>
     <button class="tb" data-tool="gradient" title="Gradient (G)" aria-label="Gradient tool">&#9680; Gradient</button>
     <button class="tb" data-tool="eraser" title="Eraser (E)" aria-label="Eraser tool">&#9633; Eraser</button>
     <button class="tb" data-tool="eyedropper" title="Pick Color (I)" aria-label="Pick color tool">&#9670; Pick</button>
@@ -39,19 +41,24 @@
   <div class="st">Theme</div>
   <div class="sgrid" id="theme-grid"></div>
 
-  <div class="st">Colors</div>
-  <div class="cgrid" id="col-grid"></div>
-
-  <div class="st">Custom Color</div>
-  <div class="sr"><label>H</label><input type="range" id="hsl-h" min="0" max="360" value="10"><span class="v" id="hh-v">10</span></div>
-  <div class="sr"><label>S</label><input type="range" id="hsl-s" min="0" max="100" value="60"><span class="v" id="hs-v">60</span></div>
-  <div class="sr"><label>L</label><input type="range" id="hsl-l" min="0" max="100" value="55"><span class="v" id="hl-v">55</span></div>
-  <div id="hsl-preview"></div>
+  <div id="fill-cfg">
+    <div class="st">Fill Style</div>
+    <div class="sgrid">
+      <button class="sbtn active" data-fill="solid">Solid</button>
+      <button class="sbtn" data-fill="pencil">Pencil</button>
+    </div>
+  </div>
 
   <div id="brush-cfg">
     <div class="st">Brush</div>
     <div class="sr"><label>Sz</label><input type="range" id="b-size" min="1" max="40" value="5"><span class="v" id="bs-v">5</span></div>
     <div class="sr"><label>Op</label><input type="range" id="b-opa" min="10" max="100" value="100"><span class="v" id="bo-v">100</span></div>
+  </div>
+
+  <div id="pencil-cfg">
+    <div class="st">Pencil</div>
+    <p class="hint">Strokes stay inside the region where you start.</p>
+    <div class="sr"><label>Sz</label><input type="range" id="p-size" min="2" max="36" value="12"><span class="v" id="ps-v">12</span></div>
   </div>
 
   <div id="grad-cfg">
@@ -60,10 +67,14 @@
       <button class="sbtn active" data-gt="linear">Linear</button>
       <button class="sbtn" data-gt="radial">Radial</button>
     </div>
+    <div id="grad-preview" aria-label="Gradient preview"></div>
     <div class="grad-colors">
-      <div class="gc active" id="gc1"></div>
-      <div class="gc" id="gc2"></div>
+      <button type="button" class="gc active" id="gc1" aria-label="Start color"></button>
+      <button type="button" class="grad-swap" id="grad-swap" title="Swap colors" aria-label="Swap gradient colors">&#8646;</button>
+      <button type="button" class="gc" id="gc2" aria-label="End color"></button>
     </div>
+    <div class="sr"><label>&#176;</label><input type="range" id="grad-angle" min="0" max="360" value="90"><span class="v" id="ga-v">90</span></div>
+    <p class="hint">Tap a stop, then pick its color. Click a region to apply, or drag to set direction.</p>
   </div>
 
   <div class="st">Fill Sound</div>
@@ -87,6 +98,26 @@
   <canvas id="canvas"></canvas>
   <div id="zoom-lbl"></div>
 </div>
+
+<aside id="color-dock" role="complementary" aria-label="Color picker">
+  <div class="st">Color</div>
+  <div id="picker-target" class="picker-target">Current color</div>
+  <div class="color-current">
+    <div id="color-swatch" aria-hidden="true"></div>
+    <input id="color-hex" type="text" maxlength="7" spellcheck="false" aria-label="Hex color">
+  </div>
+  <canvas id="color-wheel" width="188" height="188" aria-label="Color wheel"></canvas>
+  <div class="sr value-row">
+    <label>V</label>
+    <canvas id="color-value-track" width="160" height="10" aria-hidden="true"></canvas>
+    <input type="range" id="color-value" min="0" max="100" value="78" aria-label="Color value">
+  </div>
+  <div class="st">Recent</div>
+  <div id="recent-colors" class="recent-strip"></div>
+  <div class="st">Palettes</div>
+  <div class="sgrid palette-tabs" id="palette-tabs"></div>
+  <div class="cgrid" id="col-grid"></div>
+</aside>
 </div>
 
 <div id="toast" aria-live="polite"></div>

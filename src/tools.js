@@ -1,9 +1,15 @@
 import paper from 'paper';
 import { S } from './state.js';
 import { layers, updZoomUI, zoomToFit } from './canvas.js';
-import { pushUndo, doUndo, doRedo, FillCmd, BrushCmd } from './undo.js';
+import { pushUndo, doUndo, doRedo, BrushCmd, RegionPaintCmd } from './undo.js';
 import { playSound } from './audio.js';
 import { toast, updateColorUI, setTool } from './ui.js';
+import { rememberColor } from './color-picker.js';
+import { paperColorToHex } from './color-utils.js';
+import {
+  findRegionOverlays, createPencilFill,
+  startPencilStroke, extendPencilStroke, finishPencilStroke
+} from './pencil.js';
 
 /* ── Fill animation helpers ── */
 
@@ -17,7 +23,6 @@ function animateFillPulse(item) {
   function step(ts) {
     if (!start) start = ts;
     var t = Math.min((ts - start) / dur, 1);
-    // ease-out quad
     item.opacity = 0.3 + 0.7 * (1 - (1 - t) * (1 - t));
     if (t < 1) requestAnimationFrame(step);
     else item.opacity = savedOp;
@@ -26,7 +31,7 @@ function animateFillPulse(item) {
 }
 
 function spawnParticles(point, color) {
-  var count = 6 + Math.floor(Math.random() * 3); // 6-8
+  var count = 6 + Math.floor(Math.random() * 3);
   var particles = [];
   for (var i = 0; i < count; i++) {
     var angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
@@ -69,6 +74,50 @@ function spawnParticles(point, color) {
   requestAnimationFrame(step);
 }
 
+function hitFillable(point) {
+  var hit = layers.patLayer.hitTest(point, {
+    fill: true,
+    tolerance: 0,
+    match: function (result) { return result.item && result.item.data && result.item.data.fillable; }
+  });
+  if (hit && hit.item && hit.item.data.fillable) return hit.item;
+  return null;
+}
+
+function cloneFill(item) {
+  return item.fillColor ? item.fillColor.clone() : new paper.Color('white');
+}
+
+function paintRegion(item, newFill, makeOverlay) {
+  var oldFill = cloneFill(item);
+  var oldOverlays = findRegionOverlays(item);
+  oldOverlays.forEach(function (ov) { ov.remove(); });
+  item.fillColor = newFill;
+  var overlay = makeOverlay ? makeOverlay() : null;
+  if (overlay && overlay.parent !== item.parent) item.parent.insertChild(item.index + 1, overlay);
+  var storedFill = newFill.clone ? newFill.clone() : newFill;
+  pushUndo(new RegionPaintCmd(item, oldFill, storedFill, oldOverlays, overlay, item.parent));
+}
+
+function gradientEndpoints(item, from, to) {
+  var isRadial = S.gradType === 'radial';
+  if (from.getDistance(to) < 5) {
+    if (isRadial) {
+      return { from: item.bounds.center.clone(), to: item.bounds.rightCenter.clone() };
+    }
+    var c = item.bounds.center;
+    var r = Math.max(item.bounds.width, item.bounds.height) / 2 || 20;
+    var a = (S.gradAngle || 0) * Math.PI / 180;
+    var dx = Math.cos(a) * r;
+    var dy = Math.sin(a) * r;
+    return {
+      from: new paper.Point(c.x - dx, c.y - dy),
+      to: new paper.Point(c.x + dx, c.y + dy)
+    };
+  }
+  return { from: from, to: to };
+}
+
 export function setupTools(cvs) {
   var paperTool = new paper.Tool();
   paperTool.minDistance = 2;
@@ -77,14 +126,17 @@ export function setupTools(cvs) {
     if (S.panning) { S.panPt = ev.point; return; }
 
     if (S.tool === 'fill') {
-      var hit = layers.patLayer.hitTest(ev.point, { fill: true, tolerance: 0 });
-      if (hit && hit.item && hit.item.data.fillable) {
-        var oldC = hit.item.fillColor ? hit.item.fillColor.clone() : new paper.Color('white');
-        hit.item.fillColor = S.color.clone();
-        pushUndo(new FillCmd(hit.item, oldC, S.color.clone()));
+      var item = hitFillable(ev.point);
+      if (item) {
+        if (S.fillStyle === 'pencil') {
+          paintRegion(item, S.color.clone(), function () { return createPencilFill(item, S.color); });
+        } else {
+          paintRegion(item, S.color.clone(), null);
+        }
+        rememberColor(paperColorToHex(S.color));
         playSound();
         if (!_reducedMotion.matches) {
-          animateFillPulse(hit.item);
+          animateFillPulse(item);
           spawnParticles(ev.point, S.color.clone());
         }
       }
@@ -100,23 +152,34 @@ export function setupTools(cvs) {
       S.brushPath.add(ev.point);
       layers.patLayer.activate();
     }
+    else if (S.tool === 'pencil') {
+      var region = hitFillable(ev.point);
+      if (!region) {
+        toast('Start inside a region');
+        return;
+      }
+      S.pencilStroke = startPencilStroke(region, ev.point, S.color, S.pencilSz);
+    }
     else if (S.tool === 'gradient') {
-      var hit = layers.patLayer.hitTest(ev.point, { fill: true, tolerance: 0 });
-      if (hit && hit.item && hit.item.data.fillable) {
-        S.gradItem = hit.item; S.gradPt = ev.point;
+      var gItem = hitFillable(ev.point);
+      if (gItem) {
+        S.gradItem = gItem; S.gradPt = ev.point;
       }
     }
     else if (S.tool === 'eraser') {
-      var bh = layers.brushLayer.hitTest(ev.point, { stroke: true, tolerance: 5 });
+      var pencilHit = layers.patLayer.hitTest(ev.point, { fill: true, tolerance: 2 });
+      if (pencilHit && pencilHit.item && pencilHit.item.data && (pencilHit.item.data.pencilFill || pencilHit.item.data.pencilStroke)) {
+        pushUndo(new BrushCmd(pencilHit.item, pencilHit.item.parent));
+        pencilHit.item.remove(); playSound(); return;
+      }
+      var bh = layers.brushLayer.hitTest(ev.point, { fill: true, stroke: true, tolerance: 5 });
       if (bh && bh.item) {
         pushUndo(new BrushCmd(bh.item, layers.brushLayer));
         bh.item.remove(); playSound(); return;
       }
-      var hit = layers.patLayer.hitTest(ev.point, { fill: true, tolerance: 0 });
-      if (hit && hit.item && hit.item.data.fillable) {
-        var oldC = hit.item.fillColor ? hit.item.fillColor.clone() : new paper.Color('white');
-        hit.item.fillColor = new paper.Color('white');
-        pushUndo(new FillCmd(hit.item, oldC, new paper.Color('white')));
+      var eItem = hitFillable(ev.point);
+      if (eItem) {
+        paintRegion(eItem, new paper.Color('white'), null);
         playSound();
       }
     }
@@ -124,9 +187,11 @@ export function setupTools(cvs) {
       var hit = paper.project.hitTest(ev.point, { fill: true, stroke: true, tolerance: 2 });
       if (hit && hit.item) {
         var c = hit.item.fillColor || hit.item.strokeColor;
-        if (c && c.toCSS) {
+        if (c && c.toCSS && c.type !== 'gradient') {
           S.color = c.clone();
+          if (S.gcSel === 1) S.gc1 = S.color.clone(); else S.gc2 = S.color.clone();
           updateColorUI();
+          rememberColor(paperColorToHex(S.color));
           toast('Color picked!');
         }
       }
@@ -142,6 +207,9 @@ export function setupTools(cvs) {
     if (S.tool === 'brush' && S.brushPath) {
       S.brushPath.add(ev.point);
     }
+    if (S.tool === 'pencil' && S.pencilStroke) {
+      extendPencilStroke(S.pencilStroke, ev.point);
+    }
   };
 
   paperTool.onMouseUp = function (ev) {
@@ -150,33 +218,39 @@ export function setupTools(cvs) {
     if (S.tool === 'brush' && S.brushPath) {
       S.brushPath.simplify(2.5);
       pushUndo(new BrushCmd(S.brushPath, layers.brushLayer));
+      rememberColor(paperColorToHex(S.color));
       S.brushPath = null;
+      playSound();
+    }
+    else if (S.tool === 'pencil' && S.pencilStroke) {
+      var raster = finishPencilStroke(S.pencilStroke);
+      if (raster) pushUndo(new BrushCmd(raster, raster.parent || layers.patLayer));
+      rememberColor(paperColorToHex(S.color));
+      S.pencilStroke = null;
       playSound();
     }
     else if (S.tool === 'gradient' && S.gradItem) {
       var item = S.gradItem, from = S.gradPt, to = ev.point;
-      var oldC = item.fillColor ? item.fillColor.clone() : new paper.Color('white');
+      var ends = gradientEndpoints(item, from, to);
       var isRadial = S.gradType === 'radial';
-      if (from.getDistance(to) < 5) {
-        to = isRadial ? new paper.Point(item.bounds.bottomCenter) : new paper.Point(item.bounds.bottomCenter);
-        from = isRadial ? new paper.Point(item.bounds.center) : new paper.Point(item.bounds.topCenter);
-      }
-      var newC = {
+      var newC = new paper.Color({
         gradient: { stops: [S.gc1.clone(), S.gc2.clone()], radial: isRadial },
-        origin: from, destination: to
-      };
-      item.fillColor = newC;
-      pushUndo(new FillCmd(item, oldC, item.fillColor.clone()));
+        origin: ends.from, destination: ends.to
+      });
+      paintRegion(item, newC, null);
+      rememberColor(paperColorToHex(S.gc1));
+      rememberColor(paperColorToHex(S.gc2));
       playSound();
       S.gradItem = null; S.gradPt = null;
     }
   };
 
-  // Keyboard shortcuts
   document.addEventListener('keydown', function (e) {
+    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
     if (e.code === 'Space' && !e.repeat) { S.panning = true; cvs.style.cursor = 'grab'; e.preventDefault(); }
     if (e.key === 'f' || e.key === 'F') setTool('fill');
     if (e.key === 'b' || e.key === 'B') setTool('brush');
+    if (e.key === 'p' || e.key === 'P') setTool('pencil');
     if (e.key === 'g' || e.key === 'G') setTool('gradient');
     if (e.key === 'e' || e.key === 'E') setTool('eraser');
     if (e.key === 'i' || e.key === 'I') setTool('eyedropper');

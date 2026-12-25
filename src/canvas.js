@@ -5,6 +5,7 @@ import { SZ } from './state.js';
 export const layers = {
   patLayer: null,
   brushLayer: null,
+  outlineLayer: null,
 };
 
 export function setupCanvas() {
@@ -12,8 +13,34 @@ export function setupCanvas() {
   paper.setup(cvs);
   layers.patLayer = paper.project.activeLayer;
   layers.brushLayer = new paper.Layer();
+  layers.outlineLayer = new paper.Layer();
   layers.patLayer.activate();
   return cvs;
+}
+
+export function rebuildOutlines() {
+  if (layers.outlineLayer) layers.outlineLayer.remove();
+  layers.outlineLayer = new paper.Layer();
+  if (layers.patLayer) {
+    layers.patLayer.children.forEach(function (item) {
+      if (item.data && item.data.fillable && item.strokeColor) {
+        var outline = item.clone();
+        outline.fillColor = null;
+        outline.data.fillable = false;
+        outline.data.outline = true;
+        layers.outlineLayer.addChild(outline);
+      }
+    });
+  }
+  if (layers.patLayer) layers.patLayer.activate();
+}
+
+export function restoreLayers() {
+  layers.patLayer = paper.project.layers[0] || paper.project.activeLayer;
+  layers.brushLayer = paper.project.layers[1] || new paper.Layer();
+  layers.outlineLayer = paper.project.layers[2] || null;
+  if (!layers.outlineLayer || !layers.outlineLayer.children.length) rebuildOutlines();
+  layers.patLayer.activate();
 }
 
 export function resizeCanvas() {

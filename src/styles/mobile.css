@@ -38,4 +38,19 @@
 
   /* Canvas fills remaining space */
   #canvas-wrap{width:100%;flex:1}
+
+  #main{flex-direction:column}
+  #color-dock{
+    width:100%;min-width:0;max-height:42vh;
+    border-left:none;border-top:1px solid #2a2a4a;
+    display:grid;grid-template-columns:188px 1fr;gap:8px 12px;align-items:start
+  }
+  #color-dock .st{grid-column:1/-1;margin-top:4px}
+  #color-wheel{margin:0}
+}
+
+@media(min-width:768px) and (max-width:1100px){
+  #sidebar{width:196px;min-width:196px}
+  #color-dock{width:208px;min-width:208px;padding:10px}
+  #color-wheel{width:176px;height:176px}
 }
