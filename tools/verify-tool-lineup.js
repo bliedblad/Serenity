@@ -15,11 +15,10 @@ async function mapPoint(page, x, y) {
   return page.evaluate((x, y) => {
     const canvas = document.getElementById('canvas');
     const rect = canvas.getBoundingClientRect();
-    const cx = rect.width / 2, cy = rect.height / 2;
-    const narrow = rect.width <= 900;
-    const padX = narrow ? 24 : 40;
-    const padY = narrow ? 220 : 120;
-    const zoom = Math.max(0.2, Math.min((rect.width - padX) / 800, (rect.height - padY) / 800));
+    const header = document.getElementById('toolbar').getBoundingClientRect();
+    const footer = document.getElementById('color-dock').getBoundingClientRect();
+    const cx = rect.width / 2, cy = (header.bottom + footer.top) / 2 - rect.top;
+    const zoom = (parseFloat(document.getElementById('zoom-pct').textContent) || 100) / 100;
     return { x: rect.left + cx + (x - 400) * zoom, y: rect.top + cy + (y - 400) * zoom };
   }, x, y);
 }
@@ -38,11 +37,10 @@ async function sample(page, x, y) {
   return page.evaluate((x, y) => {
     const canvas = document.getElementById('canvas');
     const rect = canvas.getBoundingClientRect();
-    const cx = rect.width / 2, cy = rect.height / 2;
-    const narrow = rect.width <= 900;
-    const padX = narrow ? 24 : 40;
-    const padY = narrow ? 220 : 120;
-    const zoom = Math.max(0.2, Math.min((rect.width - padX) / 800, (rect.height - padY) / 800));
+    const header = document.getElementById('toolbar').getBoundingClientRect();
+    const footer = document.getElementById('color-dock').getBoundingClientRect();
+    const cx = rect.width / 2, cy = (header.bottom + footer.top) / 2 - rect.top;
+    const zoom = (parseFloat(document.getElementById('zoom-pct').textContent) || 100) / 100;
     const cssX = cx + (x - 400) * zoom;
     const cssY = cy + (y - 400) * zoom;
     const px = Math.round(cssX * (canvas.width / rect.width));
@@ -60,11 +58,10 @@ async function strokeStats(page, x, y, radius) {
   return page.evaluate((x, y, radius) => {
     const canvas = document.getElementById('canvas');
     const rect = canvas.getBoundingClientRect();
-    const cx = rect.width / 2, cy = rect.height / 2;
-    const narrow = rect.width <= 900;
-    const padX = narrow ? 24 : 40;
-    const padY = narrow ? 220 : 120;
-    const zoom = Math.max(0.2, Math.min((rect.width - padX) / 800, (rect.height - padY) / 800));
+    const header = document.getElementById('toolbar').getBoundingClientRect();
+    const footer = document.getElementById('color-dock').getBoundingClientRect();
+    const cx = rect.width / 2, cy = (header.bottom + footer.top) / 2 - rect.top;
+    const zoom = (parseFloat(document.getElementById('zoom-pct').textContent) || 100) / 100;
     const ctx = canvas.getContext('2d');
     let colored = 0, total = 0, lumSum = 0, lumSq = 0, paper = 0;
     for (let dy = -radius; dy <= radius; dy += 1) {
