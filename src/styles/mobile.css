@@ -8,4 +8,5 @@
 }
 @media(max-width:900px){
   .zoom-flyout{bottom:calc(62px + env(safe-area-inset-bottom))}
+  .zoom-fab{bottom:calc(70px + env(safe-area-inset-bottom))}
 }

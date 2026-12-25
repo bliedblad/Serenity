@@ -232,16 +232,28 @@ export function closeZoomFlyout() {
   setExpanded('zoom-btn', false);
 }
 
+function placeZoomButton() {
+  var btn = document.getElementById('zoom-btn');
+  var dock = document.getElementById('color-dock');
+  if (!btn || !dock) return;
+  var dr = dock.getBoundingClientRect();
+  var gap = 12;
+  btn.style.right = Math.max(12, window.innerWidth - dr.right + 14) + 'px';
+  btn.style.bottom = Math.max(12, window.innerHeight - dr.top + gap) + 'px';
+}
+
 function placeZoomFlyout() {
   var fly = document.getElementById('zoom-control');
   var btn = document.getElementById('zoom-btn');
   if (!fly || !btn) return;
+  placeZoomButton();
   var br = btn.getBoundingClientRect();
   var width = fly.offsetWidth || 180;
   var left = br.right - width;
   left = Math.max(12, Math.min(left, window.innerWidth - width - 12));
   fly.style.left = left + 'px';
   fly.style.right = 'auto';
+  fly.style.bottom = Math.max(12, window.innerHeight - br.top + 8) + 'px';
 }
 
 export function openZoomFlyout() {
@@ -256,6 +268,7 @@ export function openZoomFlyout() {
   fly.classList.remove('closing');
   if (btn) btn.classList.add('on');
   setExpanded('zoom-btn', true);
+  placeZoomButton();
   placeZoomFlyout();
 }
 
@@ -511,9 +524,13 @@ export function setupUI() {
     toggleToolFlyout();
   });
 
+  placeZoomButton();
   document.getElementById('zoom-btn').addEventListener('click', function (ev) {
     ev.stopPropagation();
     toggleZoomFlyout();
+  });
+  document.getElementById('zoom-btn').addEventListener('pointerdown', function (ev) {
+    ev.stopPropagation();
   });
   document.getElementById('zoom-control').addEventListener('pointerdown', function (ev) {
     ev.stopPropagation();
@@ -655,6 +672,7 @@ export function setupUI() {
   window.addEventListener('resize', function () {
     var fly = document.getElementById('tool-flyout');
     if (fly && !fly.hidden) placeToolFlyout();
+    placeZoomButton();
     var zoom = document.getElementById('zoom-control');
     if (zoom && !zoom.hidden) placeZoomFlyout();
     HEADER_POPS.forEach(function (entry) {

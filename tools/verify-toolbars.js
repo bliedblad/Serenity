@@ -24,6 +24,7 @@ async function layout(page) {
     const overflowX = document.documentElement.scrollWidth > window.innerWidth + 1
       || document.body.scrollWidth > window.innerWidth + 1;
     const clipped = [toolBtn, picker, themes, zoomBtn, ...swatches].some((el) => {
+      if (!el) return true;
       const r = el.getBoundingClientRect();
       return r.left < -1 || r.right > window.innerWidth + 1 || r.width < 8 || r.height < 8;
     });
@@ -120,8 +121,10 @@ async function runViewport(browser, name, viewport) {
         return r.left >= tool.right - 1 && r.right <= picker.left + 1 && r.width >= 20;
       }),
       themesBesideWheel: themes.left - picker.right < 20 && themes.left >= picker.right - 1,
-      zoomBesideTheme: zoomBtn.left - themes.right < 20 && zoomBtn.left >= themes.right - 1,
+      zoomOnCanvas: zoomBtn.top < dock.top - 4 && zoomBtn.right <= window.innerWidth - 8 && zoomBtn.left > window.innerWidth / 2,
       themesLabel: document.getElementById('themes-toggle').textContent.trim(),
+      themesIcon: !!document.querySelector('#themes-toggle svg'),
+      themesAria: document.getElementById('themes-toggle').getAttribute('aria-label'),
       toolHorizontal: label.getBoundingClientRect().left >= icon.right - 1,
       toolSlightlyTaller: tool.height <= swatch.height + 10,
       noStaticName: !nameRow && !well,
@@ -136,17 +139,17 @@ async function runViewport(browser, name, viewport) {
     };
   });
   assert(footer.swatchFit, name + ' pigment swatches overlap the tool button or picker');
-  assert(footer.themesBesideWheel, name + ' THEME is not beside the rainbow wheel');
-  assert(footer.zoomBesideTheme, name + ' Zoom is not beside THEME');
-  assert(footer.themesLabel.toUpperCase() === 'THEME', name + ' theme button label: ' + footer.themesLabel);
+  assert(footer.themesBesideWheel, name + ' Theme icon is not beside the rainbow wheel');
+  assert(footer.zoomOnCanvas, name + ' Zoom button is not in the lower-right of the canvas');
+  assert(footer.themesIcon && footer.themesAria === 'Color Theme', name + ' theme button is not the palette icon: ' + JSON.stringify(footer));
+  assert(!footer.themesLabel, name + ' theme button still shows text: ' + footer.themesLabel);
   assert(footer.toolHorizontal, name + ' tool button text is not to the right of the icon');
   assert(footer.toolSlightlyTaller, name + ' tool button is too tall compared with swatches');
   assert(footer.noStaticName, name + ' static color-name row is still present');
   assert(footer.centered, name + ' footer controls are not centered: ' + JSON.stringify(footer));
   assert(footer.leftGap >= 14 && footer.rightGap >= 14, name + ' footer controls sit too close to the screen edges: ' + JSON.stringify(footer));
   assert(Math.abs(footer.toolCenterY - footer.dockCenterY) < 6, name + ' tool button is not vertically centered');
-  assert(Math.abs(footer.themeCenterY - footer.dockCenterY) < 6, name + ' THEME is not vertically centered');
-  assert(Math.abs(footer.zoomCenterY - footer.dockCenterY) < 6, name + ' Zoom is not vertically centered');
+  assert(Math.abs(footer.themeCenterY - footer.dockCenterY) < 6, name + ' Theme icon is not vertically centered');
   const zoomHidden = await page.$eval('#zoom-control', (el) => el.hidden);
   assert(zoomHidden, name + ' floating zoom pill is still visible over the canvas');
   assert(!ui.overflowX, name + ' horizontal overflow');

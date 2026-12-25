@@ -35,12 +35,14 @@ async function runViewport(browser, name, viewport, shots) {
     const header = document.getElementById('toolbar');
     return {
       themeLabel: document.getElementById('themes-toggle').textContent.trim(),
+      themeAria: document.getElementById('themes-toggle').getAttribute('aria-label'),
+      themeIcon: !!document.querySelector('#themes-toggle svg'),
       zoomHidden: fly.hidden,
       zoomDisplay: flyStyle.display,
       zoomOverCanvas: !fly.hidden && fly.getBoundingClientRect().height > 0,
       hasZoomIcon: !!zoomBtn.querySelector('svg circle'),
-      order: tool.right <= picker.left + 1 && picker.right <= themes.left + 1 && themes.right <= zoom.left + 1,
-      zoomRightOfTheme: zoom.left >= themes.right - 1,
+      order: tool.right <= picker.left + 1 && picker.right <= themes.left + 1,
+      zoomOnCanvas: zoom.top < dock.top - 4 && zoom.left > window.innerWidth / 2 && zoom.right <= window.innerWidth - 8,
       leftGap: cluster.left - dock.left,
       rightGap: dock.right - cluster.right,
       overflowX: document.documentElement.scrollWidth > window.innerWidth + 1
@@ -48,7 +50,6 @@ async function runViewport(browser, name, viewport, shots) {
       clipped: [tool, picker, themes, zoom].some((r) => r.left < -1 || r.right > window.innerWidth + 1 || r.width < 8 || r.height < 8),
       toolMid: tool.top + tool.height / 2,
       themeMid: themes.top + themes.height / 2,
-      zoomMid: zoom.top + zoom.height / 2,
       dockMid: dock.top + dock.height / 2,
       headerLabels: [...header.querySelectorAll('.act span')].every((el) => getComputedStyle(el).display !== 'none' && el.textContent.trim()),
       headerOrder: [...header.querySelectorAll('.act')].map((b) => b.id).join(),
@@ -56,18 +57,17 @@ async function runViewport(browser, name, viewport, shots) {
     };
   });
 
-  assert(layout.themeLabel.toUpperCase() === 'THEME', name + ' theme label: ' + layout.themeLabel);
+  assert(!layout.themeLabel && layout.themeIcon && layout.themeAria === 'Color Theme', name + ' theme button is not the palette icon: ' + JSON.stringify(layout));
   assert(layout.zoomHidden && layout.zoomDisplay === 'none', name + ' zoom fly-out is visible over the canvas');
   assert(!layout.zoomOverCanvas, name + ' floating zoom pill still sits over the canvas');
   assert(layout.hasZoomIcon, name + ' Zoom button missing magnifying-glass icon');
-  assert(layout.order && layout.zoomRightOfTheme, name + ' footer order is not Tool + swatches + Theme + Zoom');
+  assert(layout.order && layout.zoomOnCanvas, name + ' footer/zoom layout is wrong: ' + JSON.stringify(layout));
   assert(Math.abs(layout.leftGap - layout.rightGap) < 8, name + ' footer group not centered: ' + JSON.stringify(layout));
   assert(layout.leftGap >= 14 && layout.rightGap >= 14, name + ' footer too close to edges: ' + JSON.stringify(layout));
   assert(!layout.overflowX, name + ' horizontal overflow');
   assert(!layout.clipped, name + ' footer controls clipped');
   assert(Math.abs(layout.toolMid - layout.dockMid) < 6, name + ' tool button not vertically centered');
   assert(Math.abs(layout.themeMid - layout.dockMid) < 6, name + ' theme button not vertically centered');
-  assert(Math.abs(layout.zoomMid - layout.dockMid) < 6, name + ' zoom button not vertically centered');
   assert(layout.headerLabels, name + ' header labels missing');
   assert(layout.headerOrder === 'patterns-btn,export-btn,save-btn,undo-btn,redo-btn,history-btn,clear-btn,settings-btn', name + ' header order: ' + layout.headerOrder);
   assert(layout.swatchCount === 15, name + ' expected 15 swatches');
