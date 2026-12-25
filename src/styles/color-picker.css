@@ -4,13 +4,21 @@
   width:100%;max-width:none;border-radius:0;
   border-left:none;border-right:none;border-bottom:none;
   box-shadow:0 -8px 24px rgba(60,48,32,.06);
-  padding:8px calc(12px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));
-  display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:10px;
+  padding:6px calc(12px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));
+  display:flex;flex-direction:row;align-items:flex-end;justify-content:flex-start;gap:10px;
   z-index:24
+}
+.palette-main{
+  flex:1 1 auto;min-width:0;
+  display:flex;flex-direction:column;align-items:center;gap:2px
+}
+.palette-row{
+  display:flex;align-items:center;justify-content:center;gap:6px;
+  max-width:100%;min-width:0
 }
 .swatches{
   display:flex;align-items:center;justify-content:center;gap:6px;
-  overflow-x:auto;max-width:100%;min-width:0;flex:1 1 auto;
+  overflow-x:auto;max-width:100%;min-width:0;flex:0 1 auto;
   padding:8px 8px 4px;scroll-padding-inline:8px;scrollbar-width:none
 }
 .swatches::-webkit-scrollbar{display:none}
@@ -45,7 +53,8 @@
 .well{
   display:flex;gap:12px;align-items:center;justify-content:center;
   min-height:16px;font-size:9px;letter-spacing:.14em;text-transform:uppercase;
-  color:rgba(42,42,51,.55);flex:0 0 148px;width:148px;max-width:148px
+  color:rgba(42,42,51,.55);max-width:100%;
+  padding:0 8px
 }
 .well .name,#color-name{color:rgba(42,42,51,.7);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .picker-target{display:none}
@@ -59,7 +68,7 @@
 #color-dock .cs{border:1px solid rgba(42,42,51,.12)}
 @media(max-width:900px){
   #color-dock.palette-bar{
-    padding:6px calc(8px + env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left));
+    padding:4px calc(8px + env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left));
     gap:8px
   }
   .swatch,.cs{width:28px;height:28px}
@@ -70,12 +79,9 @@
   .swatch,.cs{width:24px;height:24px}
   #col-grid,.swatches{gap:4px}
   #themes-toggle{height:24px;padding:0 8px}
-  .well{flex-basis:112px;width:112px;max-width:112px}
-  .tool-btn{width:40px;height:40px}
 }
 @media(max-width:640px){
   .swatch,.cs{width:26px;height:26px}
   #col-grid{gap:4px}
   .swatches{gap:4px;justify-content:flex-start}
-  .well{display:none}
 }

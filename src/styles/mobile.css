@@ -1,8 +1,11 @@
 @media(max-width:900px){
   #toolbar.app-header{
-    padding:calc(6px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right)) 6px calc(8px + env(safe-area-inset-left));
+    padding:calc(6px + env(safe-area-inset-top)) calc(6px + env(safe-area-inset-right)) 6px calc(6px + env(safe-area-inset-left));
     flex-wrap:nowrap
   }
-  .header-cluster{justify-content:flex-start}
+  .header-cluster{justify-content:center}
   .tb{min-height:44px;padding:8px 9px;font-size:12px}
+}
+@media(max-width:900px){
+  .zoom{bottom:calc(86px + env(safe-area-inset-bottom))}
 }

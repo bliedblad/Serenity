@@ -9,8 +9,8 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='%236c63ff'/></svg>">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-  <script type="module" crossorigin src="/Stillness/assets/index-En_epmpb.js"></script>
-  <link rel="stylesheet" crossorigin href="/Stillness/assets/index-BTkoKYHD.css">
+  <script type="module" crossorigin src="/Stillness/assets/index-Cl9hcynH.js"></script>
+  <link rel="stylesheet" crossorigin href="/Stillness/assets/index-BxaEsTAv.css">
 </head>
 <body>
 
@@ -54,13 +54,20 @@
       <span>Settings</span>
     </button>
   </div>
-  <div class="header-zoom" role="toolbar" aria-label="Zoom">
-    <button class="tb" id="zoom-out" title="Zoom Out" aria-label="Zoom out">−</button>
-    <button class="tb" id="zoom-fit" title="Fit" aria-label="Fit to screen">Fit</button>
-    <button class="tb" id="zoom-in" title="Zoom In" aria-label="Zoom in">+</button>
-    <span id="zoom-pct">100%</span>
-  </div>
 </header>
+
+<div id="zoom-control" class="float-panel zoom" role="toolbar" aria-label="Zoom">
+  <button type="button" id="zoom-out" title="Zoom out" aria-label="Zoom out">
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/></svg>
+  </button>
+  <button type="button" class="pct" id="zoom-pct" title="Zoom to 100%">100%</button>
+  <button type="button" id="zoom-in" title="Zoom in" aria-label="Zoom in">
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14 M5 12h14"/></svg>
+  </button>
+  <button type="button" id="zoom-fit" title="Zoom to fit" aria-label="Zoom to fit">
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5 M15 4h5v5 M20 15v5h-5 M9 20H4v-5 M8.5 8.5h7v7h-7Z"/></svg>
+  </button>
+</div>
 
 <div id="patterns-pop" class="float-panel header-pop patterns-pop" hidden role="dialog" aria-label="Patterns">
   <div class="panel-head">
@@ -125,21 +132,26 @@
 </div>
 
 <aside id="color-dock" class="float-panel palette-bar" role="complementary" aria-label="Color bar">
-  <button type="button" id="tool-btn" class="tool-btn" title="Tools" aria-label="Choose drawing tool" aria-haspopup="dialog" aria-expanded="false" aria-controls="tool-flyout">
+  <button type="button" id="tool-btn" class="tool-btn" title="Tools" aria-label="Fill tool" aria-haspopup="dialog" aria-expanded="false" aria-controls="tool-flyout">
     <span id="tool-btn-icon"></span>
+    <span id="tool-btn-label">Fill</span>
   </button>
-  <div class="swatches" id="swatch-row" role="listbox" aria-label="Pigments">
-    <div id="col-grid"></div>
+  <div class="palette-main">
+    <div class="well" title="Selected color">
+      <span id="color-name" class="name">Hansa Yellow</span>
+      <span id="color-swatch" hidden></span>
+      <span id="picker-target" class="picker-target">Hansa Yellow</span>
+    </div>
+    <div class="palette-row">
+      <div class="swatches" id="swatch-row" role="listbox" aria-label="Pigments">
+        <div id="col-grid"></div>
+      </div>
+      <label class="swatch custom" id="wheel-toggle" title="Custom pigment" aria-label="Open color wheel">
+        <input type="color" id="color-native" value="#7a3b8f" aria-label="Custom pigment">
+      </label>
+    </div>
   </div>
-  <label class="swatch custom" id="wheel-toggle" title="Custom pigment" aria-label="Open color wheel">
-    <input type="color" id="color-native" value="#7a3b8f" aria-label="Custom pigment">
-  </label>
   <button type="button" id="themes-toggle" title="Themes" aria-label="Choose color theme" aria-haspopup="true">Themes</button>
-  <div class="well" title="Selected color">
-    <span id="color-name" class="name">Hansa Yellow</span>
-    <span id="color-swatch" hidden></span>
-    <span id="picker-target" class="picker-target">Hansa Yellow</span>
-  </div>
   <div id="themes-pop" class="themes-pop" hidden></div>
 </aside>
 
