@@ -37,7 +37,7 @@ Seasonal pigment themes sit beside the color bar: Default, Spring, Autumn, and W
 
 ### Patterns
 
-Mandala, Floral, Geometric, Zentangle, Ocean, Elephant, Butterfly, Celestial, Garden, Mosaic, Kente, Sashiko, and Paisley.
+Mandala, Floral, Geometric, Zentangle, Ocean, Elephant, Butterfly, Celestial, Garden, Mosaic, Kente, Sashiko, Paisley, and Spirograph. Spirograph generates a new random page on each tap.
 
 ---
 

@@ -1,4 +1,5 @@
 import { historyIcon } from './icons.js';
+import { hasCanvasChanges } from './artwork.js';
 
 export const undo = [];
 export const redo = [];
@@ -82,6 +83,7 @@ export function renderHistory() {
 export function updUndoUI() {
   setActionEnabled('undo-btn', undo.length > 0);
   setActionEnabled('redo-btn', redo.length > 0);
+  setActionEnabled('clear-btn', hasCanvasChanges());
   renderHistory();
 }
 

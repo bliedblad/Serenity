@@ -47,8 +47,8 @@
   }
   #stillness_progress[hidden]{display:none}
 </style>
-  <script type="module" crossorigin src="/Serenity/assets/index-CEmIzlGd.js"></script>
-  <link rel="stylesheet" crossorigin href="/Serenity/assets/index-z0ZDHorM.css">
+  <script type="module" crossorigin src="/Serenity/assets/index-D7QR2CGz.js"></script>
+  <link rel="stylesheet" crossorigin href="/Serenity/assets/index-BUJOek4P.css">
 </head>
 <body>
 
@@ -200,6 +200,19 @@
 <div id="canvas-wrap" role="main">
   <canvas id="canvas"></canvas>
   <div id="zoom-lbl"></div>
+  <button type="button" id="zoom-btn" class="zoom-btn zoom-fab" title="Zoom" aria-label="Zoom" aria-haspopup="dialog" aria-expanded="false" aria-controls="zoom-control">
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.25"/><path d="M15.4 15.4 20.2 20.2"/></svg>
+  </button>
+  <div id="zoom-control" class="float-panel zoom zoom-flyout" hidden role="dialog" aria-label="Zoom">
+    <button type="button" id="zoom-out" title="Zoom out" aria-label="Zoom out">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/></svg>
+    </button>
+    <button type="button" class="pct" id="zoom-pct" title="Zoom to 100%">100%</button>
+    <button type="button" id="zoom-in" title="Zoom in" aria-label="Zoom in">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14 M5 12h14"/></svg>
+    </button>
+    <button type="button" id="zoom-fit" title="Zoom to fit" aria-label="Zoom to fit">Fit</button>
+  </div>
 </div>
 
 <header id="toolbar" class="float-panel app-header" role="banner">
@@ -231,7 +244,7 @@
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5a8.5 8.5 0 1 0 8.5 8.5 M3.5 12A8.5 8.5 0 0 1 12 3.5 M12 7.5V12l3 2 M3.5 7.5V12H8"/></svg>
         <span>History</span>
       </button>
-      <button class="act" id="clear-btn" title="Clear the pattern" aria-label="Clear">
+      <button class="act" id="clear-btn" title="Clear the pattern" aria-label="Clear" disabled>
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14 M10 7V4.5h4V7 M7 7l1 13h8l1-13"/></svg>
         <span>Clear</span>
       </button>
@@ -248,7 +261,7 @@
 <div id="patterns-pop" class="float-panel header-pop patterns-pop" hidden role="dialog" aria-label="Patterns">
   <div class="panel-head">
     <span>Patterns</span>
-    <span class="sub">Choose a coloring page.</span>
+    <span class="sub">Choose a coloring page. Spirograph makes a new page each time.</span>
   </div>
   <div class="pgrid" id="pat-grid"></div>
 </div>
@@ -335,21 +348,6 @@
   <span id="color-swatch" hidden></span>
   <div id="themes-pop" class="themes-pop" hidden></div>
 </aside>
-
-<button type="button" id="zoom-btn" class="zoom-btn zoom-fab" title="Zoom" aria-label="Zoom" aria-haspopup="dialog" aria-expanded="false" aria-controls="zoom-control">
-  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.25"/><path d="M15.4 15.4 20.2 20.2"/></svg>
-</button>
-
-<div id="zoom-control" class="float-panel zoom zoom-flyout" hidden role="dialog" aria-label="Zoom">
-  <button type="button" id="zoom-out" title="Zoom out" aria-label="Zoom out">
-    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/></svg>
-  </button>
-  <button type="button" class="pct" id="zoom-pct" title="Zoom to 100%">100%</button>
-  <button type="button" id="zoom-in" title="Zoom in" aria-label="Zoom in">
-    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14 M5 12h14"/></svg>
-  </button>
-  <button type="button" id="zoom-fit" title="Zoom to fit" aria-label="Zoom to fit">Fit</button>
-</div>
 
 <div id="tool-flyout" class="float-panel tool-flyout" hidden role="dialog" aria-label="Drawing tools">
   <div class="tool-pick-row" role="listbox" aria-label="Tools">
