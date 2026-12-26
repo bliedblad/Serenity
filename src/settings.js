@@ -6,7 +6,8 @@ var DEFAULTS = {
   stayInLines: true,
   stylusOnly: true,
   vol: 0.5,
-  theme: 'Default'
+  theme: 'Default',
+  musicOn: false
 };
 
 function clampVol(v) {
@@ -33,9 +34,9 @@ export function restoreSettings() {
     if (typeof stored.stylusOnly === 'boolean') S.stylusOnly = stored.stylusOnly;
     if (stored.vol != null) S.vol = clampVol(stored.vol);
     if (typeof stored.theme === 'string' && THEMES[stored.theme]) S.theme = stored.theme;
+    if (typeof stored.musicOn === 'boolean') S.musicOn = stored.musicOn;
   }
   S.pencilOnly = !!S.stylusOnly;
-  S.musicOn = false;
   if (!THEMES[S.theme]) S.theme = DEFAULTS.theme;
   setPalette(THEMES[S.theme]);
 }
@@ -46,7 +47,8 @@ export function saveSettings() {
       stayInLines: !!S.stayInLines,
       stylusOnly: !!S.stylusOnly,
       vol: clampVol(S.vol),
-      theme: THEMES[S.theme] ? S.theme : DEFAULTS.theme
+      theme: THEMES[S.theme] ? S.theme : DEFAULTS.theme,
+      musicOn: !!S.musicOn
     }));
   } catch (e) {}
 }

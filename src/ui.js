@@ -3,7 +3,8 @@ import { S, PAT_NAMES, colorNameForHex } from './state.js';
 import { layers, zoomToFit, rebuildOutlines } from './canvas.js';
 import { undo, redo, updUndoUI } from './undo.js';
 import { generators } from './patterns/index.js';
-import { toggleHandpan, setHandpanVolume, unlockHandpan } from './handpan.js';
+import { setHandpanVolume, unlockHandpan, startHandpan, stopHandpan, isHandpanPlaying } from './handpan.js';
+import { getAudioCtx } from './audio.js';
 import { getGalleryItems, loadFromGallery, deleteFromGallery } from './export.js';
 import { paperColorToHex } from './color-utils.js';
 import {
@@ -17,12 +18,62 @@ var flyoutTimer = null;
 var zoomFlyoutTimer = null;
 var confirmAction = null;
 var confirmReturnFocus = null;
+var pendingMusicGesture = null;
 
 function syncSwitch(el, on) {
   if (!el) return;
   el.classList.toggle('active', !!on);
   el.setAttribute('aria-checked', on ? 'true' : 'false');
   el.setAttribute('aria-pressed', on ? 'true' : 'false');
+}
+
+function audioContextBlocked() {
+  try {
+    var ctx = getAudioCtx();
+    return !ctx || ctx.state !== 'running';
+  } catch (e) {
+    return true;
+  }
+}
+
+function cancelPendingMusicStart() {
+  if (!pendingMusicGesture) return;
+  document.removeEventListener('pointerdown', pendingMusicGesture, true);
+  document.removeEventListener('keydown', pendingMusicGesture, true);
+  pendingMusicGesture = null;
+}
+
+function armMusicGestureStart() {
+  if (pendingMusicGesture) return;
+  pendingMusicGesture = function () {
+    cancelPendingMusicStart();
+    if (!S.musicOn) return;
+    startHandpan().then(function () {
+      if (!S.musicOn) {
+        stopHandpan();
+        return;
+      }
+      syncSwitch(document.getElementById('music-btn'), true);
+    }).catch(function () {});
+  };
+  document.addEventListener('pointerdown', pendingMusicGesture, true);
+  document.addEventListener('keydown', pendingMusicGesture, true);
+}
+
+function restoreMusicPlayback() {
+  var musicBtn = document.getElementById('music-btn');
+  syncSwitch(musicBtn, S.musicOn);
+  if (!S.musicOn) return;
+  startHandpan().then(function () {
+    if (!S.musicOn) {
+      stopHandpan();
+      cancelPendingMusicStart();
+      return;
+    }
+    if (audioContextBlocked() || !isHandpanPlaying()) armMusicGestureStart();
+  }).catch(function () {
+    if (S.musicOn) armMusicGestureStart();
+  });
 }
 
 export function toast(msg, action, duration) {
@@ -615,12 +666,24 @@ export function setupUI() {
   syncSwitch(document.getElementById('stylus-only'), S.stylusOnly);
 
   var musicBtn = document.getElementById('music-btn');
+  syncSwitch(musicBtn, S.musicOn);
   musicBtn.onclick = function () {
-    unlockHandpan().then(function () { return toggleHandpan(); }).then(function (on) {
-      S.musicOn = !!on;
-      syncSwitch(musicBtn, S.musicOn);
+    if (S.musicOn) {
+      cancelPendingMusicStart();
+      stopHandpan();
+      S.musicOn = false;
+      syncSwitch(musicBtn, false);
+      saveSettings();
+      return;
+    }
+    cancelPendingMusicStart();
+    unlockHandpan().then(function () { return startHandpan(); }).then(function () {
+      S.musicOn = true;
+      syncSwitch(musicBtn, true);
+      saveSettings();
     }).catch(function () { toast('Tap again to start music'); });
   };
+  restoreMusicPlayback();
 
   document.querySelectorAll('[data-gt]').forEach(function (b) {
     b.onclick = function () {
