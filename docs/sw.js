@@ -1,5 +1,5 @@
 /* Serenity service worker: atomic versioned offline cache. Generated at build time. */
-const VERSION = "ccf59631a423b6d2";
+const VERSION = "cf4671970d5d8afc";
 const CACHE = 'stillness-app-' + VERSION;
 const PRECACHE = [
   "./",
@@ -7,7 +7,7 @@ const PRECACHE = [
   "./.nojekyll",
   "./apple-touch-icon.png",
   "./assets/index-B0wgT-7Y.css",
-  "./assets/index-nKsmqBwR.js",
+  "./assets/index-BqLYmfT1.js",
   "./favicon.svg",
   "./fonts/OFL-Fraunces.txt",
   "./fonts/OFL-NunitoSans.txt",
@@ -25,6 +25,10 @@ function isAppNavigation(url) {
   const scopePath = new URL(self.registration.scope).pathname;
   if (!url.pathname.startsWith(scopePath) && url.pathname + '/' !== scopePath) return false;
   return true;
+}
+
+function isVersionManifest(url) {
+  return url.pathname.endsWith('/version.json');
 }
 
 self.addEventListener('install', (event) => {
@@ -51,11 +55,21 @@ self.addEventListener('activate', (event) => {
   })());
 });
 
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
+});
+
 async function cachedOrNetwork(request) {
   const cache = await caches.open(CACHE);
   const cached = await cache.match(request, { ignoreSearch: true });
   if (cached) return cached;
   return fetch(request);
+}
+
+async function networkOnly(request) {
+  return fetch(request, { cache: 'no-store' });
 }
 
 async function navigationResponse(request) {
@@ -102,6 +116,10 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   if (!isAppNavigation(url)) return;
   if (url.pathname.endsWith('/sw.js')) return;
+  if (isVersionManifest(url)) {
+    event.respondWith(networkOnly(request));
+    return;
+  }
 
   if (request.mode === 'navigate') {
     event.respondWith(navigationResponse(request));

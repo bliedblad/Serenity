@@ -10,6 +10,7 @@ import { updUndoUI, doUndo, doRedo } from './undo.js';
 import { setupUI, loadPattern, renderGallery } from './ui.js';
 import { setupTools } from './tools.js';
 import { setupExport, shareAsImage, shareAsUrl, saveToGallery } from './export.js';
+import { setupUpdateChecks } from './update.js';
 import LZString from 'lz-string';
 
 function launch() {
@@ -96,3 +97,5 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
     navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function () {});
   });
 }
+
+setupUpdateChecks();
