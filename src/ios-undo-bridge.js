@@ -2,14 +2,13 @@ import { doUndo, doRedo, undo, redo } from './undo.js';
 
 var BRIDGE_ID = 'ios-undo-bridge';
 var BASELINE_TOKEN = '0';
-var NATIVE_HISTORY_BURST_MS = 50;
+var NATIVE_HISTORY_BURST_MS = 120;
 var bridge = null;
 var syncingBridge = false;
 var applyingNativeHistory = false;
 var suppressNativeHistory = 0;
 var pendingRecord = false;
 var reclaimTimer = 0;
-var realignTimer = 0;
 var bridgeReady = false;
 var stepSeq = 0;
 var tokenStack = [BASELINE_TOKEN];
@@ -54,10 +53,6 @@ function canFocusBridge() {
 
 function expectedToken() {
   return tokenStack.length ? tokenStack[tokenStack.length - 1] : BASELINE_TOKEN;
-}
-
-function bridgeText() {
-  return bridge ? String(bridge.textContent || '') : '';
 }
 
 function placeCaretAtEnd(el) {
@@ -119,22 +114,6 @@ function pushTokenForRedo() {
   if (tokenRedo.length) tokenStack.push(tokenRedo.pop());
 }
 
-function bridgeOutOfSync() {
-  if (!bridge) return false;
-  var text = bridgeText();
-  if (text === BASELINE_TOKEN && undo.length > 0) return true;
-  if (text !== expectedToken()) return true;
-  return false;
-}
-
-function scheduleRealign() {
-  if (realignTimer) clearTimeout(realignTimer);
-  realignTimer = setTimeout(function () {
-    realignTimer = 0;
-    realignBridgeIfNeeded();
-  }, NATIVE_HISTORY_BURST_MS);
-}
-
 function isBridgeEvent(ev) {
   if (!bridge || !ev) return false;
   return ev.target === bridge || isBridge(ev.target) || document.activeElement === bridge;
@@ -142,6 +121,9 @@ function isBridgeEvent(ev) {
 
 function applyNativeHistoryEvent(ev) {
   if (nativeHistorySuppressed()) return;
+  var type = ev.inputType;
+  if (type === 'historyUndo' && undo.length === 0) return;
+  if (type === 'historyRedo' && redo.length === 0) return;
   var now = Date.now();
   if (now < nativeHistoryLockUntil) {
     if (ev.cancelable) ev.preventDefault();
@@ -150,7 +132,7 @@ function applyNativeHistoryEvent(ev) {
   nativeHistoryLockUntil = now + NATIVE_HISTORY_BURST_MS;
   applyingNativeHistory = true;
   try {
-    if (ev.inputType === 'historyUndo') {
+    if (type === 'historyUndo') {
       doUndo();
       popTokenForUndo();
     } else {
@@ -160,7 +142,6 @@ function applyNativeHistoryEvent(ev) {
   } finally {
     applyingNativeHistory = false;
   }
-  scheduleRealign();
 }
 
 function onBridgeBeforeInput(ev) {
@@ -177,18 +158,11 @@ function onBridgeBeforeInput(ev) {
 }
 
 function onBridgeInput(ev) {
-  if (syncingBridge || nativeHistorySuppressed()) return;
+  if (syncingBridge || nativeHistorySuppressed() || applyingNativeHistory) return;
   if (!bridge) return;
   if (!isBridgeEvent(ev)) return;
-  if (ev && (ev.inputType === 'historyUndo' || ev.inputType === 'historyRedo')) {
-    applyNativeHistoryEvent(ev);
-    return;
-  }
-  if (applyingNativeHistory) {
-    scheduleRealign();
-    return;
-  }
-  if (bridgeOutOfSync()) realignBridgeIfNeeded();
+  // Native history is handled only in beforeinput so a later input event
+  // cannot call doUndo() / doRedo() a second time.
 }
 
 function createBridge() {
@@ -269,46 +243,6 @@ function insertSyntheticStep(reuseToken) {
   return replaceBridgeToken(token);
 }
 
-function runNativeHistory(command) {
-  var el = ensureBridge();
-  if (!focusBridge() && document.activeElement !== el) return false;
-  syncingBridge = true;
-  pushSuppressNativeHistory();
-  try {
-    placeCaretAtEnd(el);
-    try {
-      document.execCommand(command);
-    } catch (err) {}
-  } finally {
-    syncingBridge = false;
-    popSuppressNativeHistory();
-  }
-  return true;
-}
-
-function rebuildBridge() {
-  createBridge();
-  resetTokenState();
-  pendingRecord = false;
-  var applied = undo.length;
-  var undone = redo.length;
-  var total = applied + undone;
-  for (var i = 0; i < total; i++) insertSyntheticStep();
-  for (var r = 0; r < undone; r++) {
-    runNativeHistory('undo');
-    popTokenForUndo();
-  }
-}
-
-function realignBridgeIfNeeded() {
-  if (syncingBridge || applyingNativeHistory) {
-    scheduleRealign();
-    return;
-  }
-  if (!bridgeOutOfSync()) return;
-  rebuildBridge();
-}
-
 function scheduleReclaim() {
   if (reclaimTimer) clearTimeout(reclaimTimer);
   reclaimTimer = setTimeout(function () {
@@ -333,27 +267,18 @@ export function setupIosUndoBridge() {
   document.addEventListener('pointerup', scheduleReclaim, true);
 }
 
-export function recordBridgeUndoStep(shifted) {
+export function recordBridgeUndoStep() {
   ensureBridge();
-  if (shifted) {
-    rebuildBridge();
-    return;
-  }
   insertSyntheticStep();
 }
 
 export function syncBridgeAfterAppUndo() {
   if (applyingNativeHistory) return;
-  popTokenForUndo();
-  runNativeHistory('undo');
-  scheduleRealign();
+  if (undo.length === 0 && redo.length === 0) resetIosUndoBridge();
 }
 
 export function syncBridgeAfterAppRedo() {
-  if (applyingNativeHistory) return;
-  pushTokenForRedo();
-  runNativeHistory('redo');
-  scheduleRealign();
+  // App Redo must never synthesize a native historyRedo event.
 }
 
 export function resetIosUndoBridge() {
