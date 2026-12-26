@@ -31,6 +31,11 @@ function collectSourceFiles(root, rel, out) {
   out.push(rel.split(path.sep).join('/'));
 }
 
+export function readAppVersion(root = process.cwd()) {
+  const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+  return String(pkg.version || '0.0.0');
+}
+
 export function computeBuildVersion(root = process.cwd()) {
   const files = [];
   for (const rel of SOURCE_ROOTS) collectSourceFiles(root, rel, files);
@@ -156,14 +161,14 @@ self.addEventListener('fetch', (event) => {
 `;
 }
 
-export function writeVersionManifest(outDir, version, builtAt = new Date().toISOString()) {
-  const payload = { version, builtAt };
+export function writeVersionManifest(outDir, version, builtAt = new Date().toISOString(), appVersion = readAppVersion()) {
+  const payload = { version, appVersion, builtAt };
   fs.writeFileSync(path.join(outDir, 'version.json'), JSON.stringify(payload, null, 2) + '\n');
   return payload;
 }
 
 export function buildOffline(outDir, version = computeBuildVersion()) {
-  writeVersionManifest(outDir, version);
+  writeVersionManifest(outDir, version, new Date().toISOString(), readAppVersion());
 
   const files = [];
   walk(outDir, outDir, files);

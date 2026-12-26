@@ -1,14 +1,20 @@
 import { doUndo, doRedo, undo, redo } from './undo.js';
 
 var BRIDGE_ID = 'ios-undo-bridge';
-var STEP_MARK = '\u200b';
+var BASELINE_TOKEN = '0';
+var NATIVE_HISTORY_BURST_MS = 50;
 var bridge = null;
 var syncingBridge = false;
 var applyingNativeHistory = false;
 var suppressNativeHistory = 0;
 var pendingRecord = false;
 var reclaimTimer = 0;
+var realignTimer = 0;
 var bridgeReady = false;
+var stepSeq = 0;
+var tokenStack = [BASELINE_TOKEN];
+var tokenRedo = [];
+var nativeHistoryLockUntil = 0;
 
 function nativeHistorySuppressed() {
   return suppressNativeHistory > 0;
@@ -46,6 +52,14 @@ function canFocusBridge() {
   return !realControlBusy();
 }
 
+function expectedToken() {
+  return tokenStack.length ? tokenStack[tokenStack.length - 1] : BASELINE_TOKEN;
+}
+
+function bridgeText() {
+  return bridge ? String(bridge.textContent || '') : '';
+}
+
 function placeCaretAtEnd(el) {
   if (!el) return;
   var sel = window.getSelection && window.getSelection();
@@ -53,6 +67,16 @@ function placeCaretAtEnd(el) {
   var range = document.createRange();
   range.selectNodeContents(el);
   range.collapse(false);
+  sel.removeAllRanges();
+  sel.addRange(range);
+}
+
+function selectAllContents(el) {
+  if (!el) return;
+  var sel = window.getSelection && window.getSelection();
+  if (!sel) return;
+  var range = document.createRange();
+  range.selectNodeContents(el);
   sel.removeAllRanges();
   sel.addRange(range);
 }
@@ -81,21 +105,71 @@ function applyBridgeAttrs(el) {
   ].join(';');
 }
 
+function resetTokenState() {
+  stepSeq = 0;
+  tokenStack = [BASELINE_TOKEN];
+  tokenRedo = [];
+}
+
+function popTokenForUndo() {
+  if (tokenStack.length > 1) tokenRedo.push(tokenStack.pop());
+}
+
+function pushTokenForRedo() {
+  if (tokenRedo.length) tokenStack.push(tokenRedo.pop());
+}
+
+function bridgeOutOfSync() {
+  if (!bridge) return false;
+  var text = bridgeText();
+  if (text === BASELINE_TOKEN && undo.length > 0) return true;
+  if (text !== expectedToken()) return true;
+  return false;
+}
+
+function scheduleRealign() {
+  if (realignTimer) clearTimeout(realignTimer);
+  realignTimer = setTimeout(function () {
+    realignTimer = 0;
+    realignBridgeIfNeeded();
+  }, NATIVE_HISTORY_BURST_MS);
+}
+
+function isBridgeEvent(ev) {
+  if (!bridge || !ev) return false;
+  return ev.target === bridge || isBridge(ev.target) || document.activeElement === bridge;
+}
+
+function applyNativeHistoryEvent(ev) {
+  if (nativeHistorySuppressed()) return;
+  var now = Date.now();
+  if (now < nativeHistoryLockUntil) {
+    if (ev.cancelable) ev.preventDefault();
+    return;
+  }
+  nativeHistoryLockUntil = now + NATIVE_HISTORY_BURST_MS;
+  applyingNativeHistory = true;
+  try {
+    if (ev.inputType === 'historyUndo') {
+      doUndo();
+      popTokenForUndo();
+    } else {
+      doRedo();
+      pushTokenForRedo();
+    }
+  } finally {
+    applyingNativeHistory = false;
+  }
+  scheduleRealign();
+}
+
 function onBridgeBeforeInput(ev) {
-  if (!bridge) return;
-  if (ev.target !== bridge && !isBridge(ev.target) && document.activeElement !== bridge) return;
+  if (!isBridgeEvent(ev)) return;
   if (syncingBridge) return;
 
   var type = ev.inputType;
   if (type === 'historyUndo' || type === 'historyRedo') {
-    if (nativeHistorySuppressed()) return;
-    applyingNativeHistory = true;
-    try {
-      if (type === 'historyUndo') doUndo();
-      else doRedo();
-    } finally {
-      applyingNativeHistory = false;
-    }
+    applyNativeHistoryEvent(ev);
     return;
   }
 
@@ -103,22 +177,18 @@ function onBridgeBeforeInput(ev) {
 }
 
 function onBridgeInput(ev) {
-  if (syncingBridge || applyingNativeHistory || nativeHistorySuppressed()) return;
+  if (syncingBridge || nativeHistorySuppressed()) return;
   if (!bridge) return;
-  if (ev && ev.inputType && (ev.inputType === 'historyUndo' || ev.inputType === 'historyRedo')) return;
-  // Accidental text that slipped past beforeinput is stripped so the
-  // synthetic undo marks stay aligned with Serenity's stack.
-  var expected = undo.length;
-  var actual = (bridge.textContent || '').length;
-  if (actual !== expected) {
-    syncingBridge = true;
-    try {
-      bridge.textContent = new Array(expected + 1).join(STEP_MARK);
-      placeCaretAtEnd(bridge);
-    } finally {
-      syncingBridge = false;
-    }
+  if (!isBridgeEvent(ev)) return;
+  if (ev && (ev.inputType === 'historyUndo' || ev.inputType === 'historyRedo')) {
+    applyNativeHistoryEvent(ev);
+    return;
   }
+  if (applyingNativeHistory) {
+    scheduleRealign();
+    return;
+  }
+  if (bridgeOutOfSync()) realignBridgeIfNeeded();
 }
 
 function createBridge() {
@@ -126,6 +196,7 @@ function createBridge() {
   if (existing && existing.parentNode) existing.parentNode.removeChild(existing);
   var el = document.createElement('div');
   applyBridgeAttrs(el);
+  el.textContent = BASELINE_TOKEN;
   document.body.appendChild(el);
   bridge = el;
   return el;
@@ -148,28 +219,54 @@ function focusBridge() {
   return document.activeElement === el;
 }
 
-function insertSyntheticStep() {
+function breakOpenTypingCommand(el) {
+  try { el.blur(); } catch (err) {}
+  if (!canFocusBridge() && document.activeElement !== el) return false;
+  try {
+    el.focus({ preventScroll: true });
+  } catch (err) {
+    el.focus();
+  }
+  return document.activeElement === el;
+}
+
+function replaceBridgeToken(token) {
   var el = ensureBridge();
   if (!focusBridge()) {
+    pendingRecord = true;
+    return false;
+  }
+  if (!breakOpenTypingCommand(el)) {
     pendingRecord = true;
     return false;
   }
   pendingRecord = false;
   syncingBridge = true;
   try {
-    placeCaretAtEnd(el);
+    selectAllContents(el);
     var ok = false;
     try {
-      ok = document.execCommand('insertText', false, STEP_MARK);
+      ok = document.execCommand('insertText', false, token);
     } catch (err) {
       ok = false;
     }
-    if (!ok) el.textContent = (el.textContent || '') + STEP_MARK;
+    if (!ok) el.textContent = token;
     placeCaretAtEnd(el);
   } finally {
     syncingBridge = false;
   }
   return true;
+}
+
+function insertSyntheticStep(reuseToken) {
+  var token = expectedToken();
+  if (!reuseToken) {
+    stepSeq += 1;
+    token = String(stepSeq);
+    tokenStack.push(token);
+    tokenRedo = [];
+  }
+  return replaceBridgeToken(token);
 }
 
 function runNativeHistory(command) {
@@ -189,14 +286,27 @@ function runNativeHistory(command) {
   return true;
 }
 
-function rebuildBridge(stepCount) {
+function rebuildBridge() {
   createBridge();
+  resetTokenState();
   pendingRecord = false;
-  var n = Math.max(0, stepCount | 0);
-  for (var i = 0; i < n; i++) insertSyntheticStep();
-  if (redo.length) {
-    for (var r = 0; r < redo.length; r++) runNativeHistory('undo');
+  var applied = undo.length;
+  var undone = redo.length;
+  var total = applied + undone;
+  for (var i = 0; i < total; i++) insertSyntheticStep();
+  for (var r = 0; r < undone; r++) {
+    runNativeHistory('undo');
+    popTokenForUndo();
   }
+}
+
+function realignBridgeIfNeeded() {
+  if (syncingBridge || applyingNativeHistory) {
+    scheduleRealign();
+    return;
+  }
+  if (!bridgeOutOfSync()) return;
+  rebuildBridge();
 }
 
 function scheduleReclaim() {
@@ -204,7 +314,7 @@ function scheduleReclaim() {
   reclaimTimer = setTimeout(function () {
     reclaimTimer = 0;
     if (!canFocusBridge()) return;
-    if (pendingRecord) insertSyntheticStep();
+    if (pendingRecord) insertSyntheticStep(true);
     else if (undo.length || redo.length) focusBridge();
   }, 0);
 }
@@ -226,7 +336,7 @@ export function setupIosUndoBridge() {
 export function recordBridgeUndoStep(shifted) {
   ensureBridge();
   if (shifted) {
-    rebuildBridge(undo.length);
+    rebuildBridge();
     return;
   }
   insertSyntheticStep();
@@ -234,16 +344,21 @@ export function recordBridgeUndoStep(shifted) {
 
 export function syncBridgeAfterAppUndo() {
   if (applyingNativeHistory) return;
+  popTokenForUndo();
   runNativeHistory('undo');
+  scheduleRealign();
 }
 
 export function syncBridgeAfterAppRedo() {
   if (applyingNativeHistory) return;
+  pushTokenForRedo();
   runNativeHistory('redo');
+  scheduleRealign();
 }
 
 export function resetIosUndoBridge() {
   pendingRecord = false;
+  resetTokenState();
   createBridge();
 }
 
