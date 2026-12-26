@@ -10,6 +10,7 @@ import {
   setupColorPicker, syncPickerUI, applyExternalColor, rememberColor
 } from './color-picker.js';
 import { toolIcon } from './icons.js';
+import { saveSettings } from './settings.js';
 
 var toastTimer = null;
 var flyoutTimer = null;
@@ -602,13 +603,16 @@ export function setupUI() {
   function setStay(on) {
     S.stayInLines = on;
     setTool(S.tool);
+    saveSettings();
   }
   document.getElementById('stay-lines').onclick = function () { setStay(!S.stayInLines); };
   document.getElementById('stylus-only').onclick = function () {
     S.stylusOnly = !S.stylusOnly;
     S.pencilOnly = S.stylusOnly;
     syncSwitch(this, S.stylusOnly);
+    saveSettings();
   };
+  syncSwitch(document.getElementById('stylus-only'), S.stylusOnly);
 
   var musicBtn = document.getElementById('music-btn');
   musicBtn.onclick = function () {
@@ -657,11 +661,19 @@ export function setupUI() {
     pgrid.appendChild(b);
   });
 
-  document.getElementById('vol').oninput = function () {
-    S.vol = this.value / 100;
-    document.getElementById('vol-v').textContent = this.value;
-    setHandpanVolume(S.vol);
-  };
+  var volEl = document.getElementById('vol');
+  var volPct = Math.round(Math.max(0, Math.min(1, S.vol)) * 100);
+  if (volEl) volEl.value = String(volPct);
+  var volLabel = document.getElementById('vol-v');
+  if (volLabel) volLabel.textContent = String(volPct);
+  if (volEl) {
+    volEl.oninput = function () {
+      S.vol = this.value / 100;
+      document.getElementById('vol-v').textContent = this.value;
+      setHandpanVolume(S.vol);
+      saveSettings();
+    };
+  }
   setHandpanVolume(S.vol);
 
   document.addEventListener('keydown', function (ev) {

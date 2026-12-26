@@ -4,6 +4,7 @@ import { layers, updZoomUI, zoomToFit, clientToProject, applyPinch } from './can
 import { pushUndo, doUndo, doRedo, BrushCmd, RegionPaintCmd, RemoveItemCmd } from './undo.js';
 import { toast, updateColorUI, setTool, closeChrome, chromeOpen, fillUsesGradient } from './ui.js';
 import { rememberColor, isSamplingColor, finishColorSample, sampleCanvasColor, applySampledHex } from './color-picker.js';
+import { saveSettings } from './settings.js';
 import { paperColorToHex } from './color-utils.js';
 import {
   findRegionOverlays,
@@ -173,6 +174,7 @@ export function setupTools(cvs) {
           tog.setAttribute('aria-pressed', 'true');
           tog.setAttribute('aria-checked', 'true');
         }
+        saveSettings();
       }
     }
 

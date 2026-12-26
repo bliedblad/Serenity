@@ -11,6 +11,7 @@ import { setupUI, loadPattern, renderGallery } from './ui.js';
 import { setupTools } from './tools.js';
 import { setupExport, shareAsImage, shareAsUrl, saveToGallery } from './export.js';
 import { setupUpdateChecks } from './update.js';
+import { restoreSettings } from './settings.js';
 import LZString from 'lz-string';
 
 function launch() {
@@ -23,6 +24,8 @@ function launch() {
 
 try {
   launch().assets();
+
+  restoreSettings();
 
   // Paper.js setup
   const cvs = setupCanvas();

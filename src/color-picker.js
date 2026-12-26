@@ -2,6 +2,7 @@ import paper from 'paper';
 import { S, PALETTE, PALETTE_NAMES, THEMES, THEME_SHORT, setPalette, colorNameForHex } from './state.js';
 import { normalizeHex, paperColorToHex, rgbToHex } from './color-utils.js';
 import { swatchBackground } from './pigment-swatch.js';
+import { saveSettings } from './settings.js';
 
 var CUSTOM_DEFAULT = '#7a3b8f';
 var onChange = null;
@@ -67,6 +68,7 @@ export function applyTheme(name) {
     x.classList.toggle('active', x.dataset.theme === name || x.textContent === name);
   });
   closePops();
+  saveSettings();
   if (onChange) onChange(PALETTE[0], true);
 }
 
