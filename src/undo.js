@@ -1,5 +1,11 @@
 import { historyIcon } from './icons.js';
 import { hasCanvasChanges } from './artwork.js';
+import {
+  recordBridgeUndoStep,
+  syncBridgeAfterAppUndo,
+  syncBridgeAfterAppRedo,
+  resetIosUndoBridge
+} from './ios-undo-bridge.js';
 
 export const undo = [];
 export const redo = [];
@@ -7,9 +13,14 @@ const MAX_UNDO = 50;
 
 export function pushUndo(cmd) {
   undo.push(cmd);
-  if (undo.length > MAX_UNDO) undo.shift();
+  var shifted = false;
+  if (undo.length > MAX_UNDO) {
+    undo.shift();
+    shifted = true;
+  }
   redo.length = 0;
   updUndoUI();
+  recordBridgeUndoStep(shifted);
 }
 
 export function doUndo() {
@@ -18,6 +29,7 @@ export function doUndo() {
   c.undo();
   redo.push(c);
   updUndoUI();
+  syncBridgeAfterAppUndo();
 }
 
 export function doRedo() {
@@ -25,6 +37,14 @@ export function doRedo() {
   const c = redo.pop();
   c.redo();
   undo.push(c);
+  updUndoUI();
+  syncBridgeAfterAppRedo();
+}
+
+export function resetUndoHistory() {
+  undo.length = 0;
+  redo.length = 0;
+  resetIosUndoBridge();
   updUndoUI();
 }
 

@@ -7,6 +7,7 @@ import { setupCanvas, resizeCanvas, zoomToFit, setupZoomPan, restoreLayers } fro
 import './styles/color-picker.css';
 import { setHandpanVolume } from './handpan.js';
 import { updUndoUI, doUndo, doRedo } from './undo.js';
+import { setupIosUndoBridge } from './ios-undo-bridge.js';
 import { setupUI, loadPattern, renderGallery } from './ui.js';
 import { setupTools } from './tools.js';
 import { setupExport, shareAsImage, shareAsUrl, saveToGallery } from './export.js';
@@ -42,6 +43,7 @@ try {
 
   // Wire up UI
   setupUI();
+  setupIosUndoBridge();
   setupTools(cvs);
   setupZoomPan(cvs, S);
   setupExport(cvs);

@@ -2,6 +2,7 @@ import paper from 'paper';
 import { S } from './state.js';
 import { layers, updZoomUI, zoomToFit, clientToProject, applyPinch } from './canvas.js';
 import { pushUndo, doUndo, doRedo, BrushCmd, RegionPaintCmd, RemoveItemCmd } from './undo.js';
+import { isIosUndoBridgeFocused, suppressIosUndoBridgeHistory } from './ios-undo-bridge.js';
 import { toast, updateColorUI, setTool, closeChrome, chromeOpen, fillUsesGradient } from './ui.js';
 import { rememberColor, isSamplingColor, finishColorSample, sampleCanvasColor, applySampledHex } from './color-picker.js';
 import { saveSettings } from './settings.js';
@@ -399,8 +400,22 @@ export function setupTools(cvs) {
     if (e.key === '0') zoomToFit();
     if (e.key === '=' || e.key === '+') { paper.view.zoom = Math.min(12, paper.view.zoom * 1.2); updZoomUI(); }
     if (e.key === '-') { paper.view.zoom = Math.max(0.2, paper.view.zoom / 1.2); updZoomUI(); }
-    if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key === 'z') { e.preventDefault(); doRedo(); }
-    else if ((e.metaKey || e.ctrlKey) && e.key === 'z') { e.preventDefault(); doUndo(); }
+    var undoMod = e.metaKey || e.ctrlKey;
+    var key = e.key;
+    var redoShortcut = undoMod && ((e.shiftKey && (key === 'z' || key === 'Z')) || key === 'y' || key === 'Y');
+    var undoShortcut = undoMod && !e.shiftKey && (key === 'z' || key === 'Z');
+    if (redoShortcut || undoShortcut) {
+      e.preventDefault();
+      // Keep WebKit from also applying historyUndo/historyRedo on the hidden
+      // iPad bridge, which would otherwise undo or redo a second time.
+      var bridgeFocused = isIosUndoBridgeFocused();
+      if (bridgeFocused) suppressIosUndoBridgeHistory(true);
+      if (redoShortcut) doRedo();
+      else doUndo();
+      if (bridgeFocused) {
+        setTimeout(function () { suppressIosUndoBridgeHistory(false); }, 0);
+      }
+    }
   });
   document.addEventListener('keyup', function (e) {
     if (e.code === 'Space') { S.panning = false; cvs.style.cursor = 'crosshair'; }

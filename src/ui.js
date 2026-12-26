@@ -1,7 +1,7 @@
 import paper from 'paper';
 import { S, PAT_NAMES, colorNameForHex } from './state.js';
 import { layers, zoomToFit, rebuildOutlines } from './canvas.js';
-import { undo, redo, updUndoUI } from './undo.js';
+import { resetUndoHistory, updUndoUI } from './undo.js';
 import { snapshotClear, artworkIsBlank, hasCanvasChanges } from './artwork.js';
 import { generators } from './patterns/index.js';
 import { setHandpanVolume, unlockHandpan, startHandpan, stopHandpan, isHandpanPlaying } from './handpan.js';
@@ -499,9 +499,7 @@ function performClear() {
     snap.fills.forEach(function (entry) { entry.item.fillColor = 'white'; });
     snap.extras.forEach(function (entry) { entry.item.remove(); });
   }
-  undo.length = 0;
-  redo.length = 0;
-  updUndoUI();
+  resetUndoHistory();
   toast('Cleared');
 }
 
@@ -558,7 +556,7 @@ export function loadPattern(idx) {
   S.penClip = null;
   S.pencilStroke = null;
   S.drawLast = null;
-  undo.length = 0; redo.length = 0; updUndoUI();
+  resetUndoHistory();
   zoomToFit();
   document.querySelectorAll('.pbtn').forEach(function (b, i) { b.classList.toggle('active', i === idx); });
 }
