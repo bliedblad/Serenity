@@ -1,13 +1,17 @@
+import { confirmOpen, openConfirm } from './ui.js';
+
 const BUILD_VERSION = typeof __SERENITY_BUILD_VERSION__ === 'string' ? __SERENITY_BUILD_VERSION__ : 'dev';
 const CHECK_GAP_MS = 30000;
 const FETCH_TIMEOUT_MS = 4000;
 const UPDATE_MIN_MS = 1000;
 const UPDATE_FALLBACK_MS = 9000;
 const RELOAD_KEY = 'serenity-update-reload';
+const DISMISS_KEY = 'serenity-update-dismissed';
 
 let lastCheckAt = 0;
 let checking = false;
 let updating = false;
+let promptVersion = null;
 
 function launchApi() {
   return window.stillnessLaunch || {};
@@ -24,6 +28,20 @@ function alreadyReloaded(version) {
 function markReloaded(version) {
   try {
     sessionStorage.setItem(RELOAD_KEY, version);
+  } catch (err) {}
+}
+
+function alreadyDismissed(version) {
+  try {
+    return sessionStorage.getItem(DISMISS_KEY) === version;
+  } catch (err) {
+    return false;
+  }
+}
+
+function markDismissed(version) {
+  try {
+    sessionStorage.setItem(DISMISS_KEY, version);
   } catch (err) {}
 }
 
@@ -132,7 +150,27 @@ async function applyUpdate(remoteVersion) {
   }
 }
 
-export async function checkForUpdate(force) {
+function promptUpdate(remoteVersion) {
+  if (promptVersion === remoteVersion && confirmOpen()) return;
+  promptVersion = remoteVersion;
+  openConfirm({
+    hideKicker: true,
+    title: 'Update available',
+    body: 'A newer version of Serenity is ready. Updating will reload the app and clear any unsaved work on the canvas.',
+    cancelLabel: 'Later',
+    confirmLabel: 'Update',
+    onCancel: function () {
+      markDismissed(remoteVersion);
+      promptVersion = null;
+    },
+    onConfirm: function () {
+      promptVersion = null;
+      applyUpdate(remoteVersion);
+    },
+  });
+}
+
+export async function checkForUpdate(force, mode) {
   if (updating || checking) return;
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
   const now = Date.now();
@@ -144,19 +182,25 @@ export async function checkForUpdate(force) {
     if (!remote) return;
     if (remote.version === BUILD_VERSION) return;
     if (alreadyReloaded(remote.version)) return;
-    await applyUpdate(remote.version);
+    if (mode === 'initial') {
+      await applyUpdate(remote.version);
+      return;
+    }
+    if (alreadyDismissed(remote.version)) return;
+    if (confirmOpen()) return;
+    promptUpdate(remote.version);
   } finally {
     checking = false;
   }
 }
 
 export function setupUpdateChecks() {
-  checkForUpdate(true);
+  checkForUpdate(true, 'initial');
   document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState === 'visible') checkForUpdate(false);
+    if (document.visibilityState === 'visible') checkForUpdate(false, 'resume');
   });
   window.addEventListener('online', function () {
-    checkForUpdate(false);
+    checkForUpdate(false, 'resume');
   });
 }
 

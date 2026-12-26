@@ -336,8 +336,9 @@ function closeConfirm(runCancel) {
   if (runCancel && action && action.onCancel) action.onCancel();
 }
 
-function openConfirm(opts) {
+export function openConfirm(opts) {
   var backdrop = document.getElementById('confirm-backdrop');
+  var kicker = document.getElementById('confirm-kicker');
   var title = document.getElementById('confirm-title');
   var body = document.getElementById('confirm-body');
   var ok = document.getElementById('confirm-ok');
@@ -349,6 +350,10 @@ function openConfirm(opts) {
   closeHeaderPops();
   confirmAction = opts || {};
   confirmReturnFocus = document.activeElement;
+  if (kicker) {
+    kicker.hidden = !!opts.hideKicker;
+    kicker.textContent = opts.kicker || 'Are you sure?';
+  }
   title.textContent = opts.title || 'Are you sure?';
   body.textContent = opts.body || '';
   ok.textContent = opts.confirmLabel || 'Confirm';

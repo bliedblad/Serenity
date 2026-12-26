@@ -147,6 +147,7 @@ body{
   font-size:9px;letter-spacing:.14em;text-transform:uppercase;
   color:var(--ink-soft);text-align:center
 }
+.confirm-kicker[hidden]{display:none !important}
 .confirm-dialog h2{
   margin:0 0 8px;
   font-family:Fraunces,Georgia,serif;font-weight:600;
