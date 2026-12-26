@@ -11,7 +11,7 @@ import { setupIosUndoBridge } from './ios-undo-bridge.js';
 import { setupUI, loadPattern, renderGallery } from './ui.js';
 import { setupTools } from './tools.js';
 import { setupExport, shareAsImage, shareAsUrl, saveToGallery } from './export.js';
-import { setupUpdateChecks } from './update.js';
+import { setupUpdateChecks, APP_VERSION } from './update.js';
 import { restoreSettings } from './settings.js';
 import LZString from 'lz-string';
 
@@ -43,6 +43,8 @@ try {
 
   // Wire up UI
   setupUI();
+  const versionEl = document.getElementById('settings-version');
+  if (versionEl && APP_VERSION) versionEl.textContent = 'Version ' + APP_VERSION;
   setupIosUndoBridge();
   setupTools(cvs);
   setupZoomPan(cvs, S);
