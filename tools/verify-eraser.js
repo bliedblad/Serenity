@@ -161,6 +161,7 @@ async function openPage(browser, viewport) {
     }
   });
   await page.goto(URL, { waitUntil: 'networkidle0', timeout: 30000 });
+  await page.waitForFunction(() => !document.getElementById('stillness_loading'), { timeout: 15000 });
   await sleep(700);
   return { page, errors };
 }

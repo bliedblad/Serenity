@@ -151,6 +151,7 @@ function assertAnchored(label, first, later, done, seg) {
 
 async function openApp(page) {
   await page.goto(URL, { waitUntil: 'networkidle0' });
+  await page.waitForFunction(() => !document.getElementById('stillness_loading'), { timeout: 15000 });
   await sleep(400);
 }
 

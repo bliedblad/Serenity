@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#efe8dc">
 <title>Serenity</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='%236c63ff'/></svg>">
+<link rel="icon" type="image/png" href="./apple-touch-icon.png">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="stylesheet" href="./fonts/fonts.css">
@@ -43,7 +43,7 @@
   }
   #stillness_progress>div{
     width:8%;height:100%;border-radius:3px;background:#3d5a4c;
-    transition:width 280ms ease
+    transition:width 80ms linear
   }
   #stillness_progress[hidden]{display:none}
 </style>
@@ -64,11 +64,61 @@
   var text = document.getElementById('stillness_progress_text');
   var failed = false;
   var finished = false;
+  var appReady = false;
+  var fading = false;
+  var updating = false;
+  var startedAt = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+  var MIN_MS = 1000;
+  var shown = 8;
+  function now() {
+    return (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+  }
   function setProgress(pct, label) {
-    if (failed || finished) return;
+    if (failed) return;
+    if (finished && !updating) return;
+    shown = pct;
     if (fill) fill.style.width = pct + '%';
-    if (bar) bar.setAttribute('aria-valuenow', String(Math.round(pct)));
+    if (bar) {
+      bar.hidden = false;
+      bar.setAttribute('aria-valuenow', String(Math.round(pct)));
+    }
     if (text && label) text.textContent = label;
+  }
+  function ensureOverlay() {
+    overlay = document.getElementById('stillness_loading');
+    if (overlay) return overlay;
+    overlay = document.createElement('div');
+    overlay.id = 'stillness_loading';
+    overlay.innerHTML = '<img src="./apple-touch-icon.png" alt="" width="112" height="112"><h1>Serenity</h1><div id="stillness_progress" role="progressbar" aria-label="Updating Serenity" aria-valuemin="0" aria-valuemax="100" aria-valuenow="8"><div></div></div><p id="stillness_progress_text" role="status">Updating Serenity…</p>';
+    document.body.appendChild(overlay);
+    bar = document.getElementById('stillness_progress');
+    fill = bar && bar.firstElementChild;
+    text = document.getElementById('stillness_progress_text');
+    return overlay;
+  }
+  function showUpdating() {
+    updating = true;
+    finished = false;
+    fading = false;
+    failed = false;
+    ensureOverlay();
+    overlay.hidden = false;
+    overlay.classList.remove('done');
+    overlay.style.display = 'flex';
+    overlay.style.opacity = '1';
+    overlay.style.pointerEvents = 'auto';
+    if (bar) bar.setAttribute('aria-label', 'Updating Serenity');
+    setProgress(Math.max(shown, 18), 'Updating Serenity…');
+  }
+  function hideOverlay() {
+    if (!overlay) return;
+    overlay.classList.add('done');
+    var remove = function () {
+      if (overlay && overlay.parentNode) overlay.parentNode.removeChild(overlay);
+      overlay = null;
+    };
+    overlay.addEventListener('transitionend', remove);
+    setTimeout(remove, 320);
   }
   function fail(err) {
     if (finished || !overlay || !overlay.isConnected) return;
@@ -78,25 +128,62 @@
     if (text) text.textContent = 'Serenity failed to start: ' + why + '. Reload the page to try again.';
   }
   function dismiss() {
-    if (!overlay || finished) return;
+    if (!overlay || finished || updating) return;
     finished = true;
-    overlay.classList.add('done');
-    var remove = function () { if (overlay && overlay.parentNode) overlay.parentNode.removeChild(overlay); };
-    overlay.addEventListener('transitionend', remove);
-    setTimeout(remove, 320);
+    hideOverlay();
+  }
+  function stage(elapsed) {
+    if (updating) return { pct: Math.max(shown, 18), label: 'Updating Serenity…' };
+    if (appReady && elapsed >= MIN_MS) return { pct: 100, label: 'Starting…' };
+    if (elapsed < 340) return { pct: 8 + (elapsed / 340) * 28, label: 'Loading…' };
+    if (elapsed < 720) return { pct: 36 + ((elapsed - 340) / 380) * 32, label: 'Preparing canvas…' };
+    var hold = appReady ? 100 : 92;
+    var t = Math.min(1, (elapsed - 720) / Math.max(1, MIN_MS - 720));
+    return { pct: 68 + t * (hold - 68), label: 'Starting…' };
+  }
+  function tick() {
+    if (failed || fading) return;
+    if (finished && !updating) return;
+    var elapsed = now() - startedAt;
+    var next = stage(elapsed);
+    var eased = shown + (next.pct - shown) * 0.22;
+    if (Math.abs(next.pct - eased) < 0.35) eased = next.pct;
+    setProgress(eased, next.label);
+    if (updating) {
+      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(tick);
+      else setTimeout(tick, 32);
+      return;
+    }
+    if (appReady && elapsed >= MIN_MS && shown >= 99.4) {
+      fading = true;
+      setProgress(100, 'Starting…');
+      setTimeout(dismiss, 160);
+      return;
+    }
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(tick);
+    else setTimeout(tick, 32);
   }
   window.stillnessLaunch = {
-    html: function () { setProgress(18, 'Loading…'); },
-    assets: function () { setProgress(62, 'Preparing canvas…'); },
-    ready: function () {
-      setProgress(100, 'Starting…');
-      var fade = function () { dismiss(); };
-      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(function () { requestAnimationFrame(fade); });
-      setTimeout(fade, 250);
+    html: function () {},
+    assets: function () {},
+    ready: function () { appReady = true; },
+    fail: fail,
+    updating: showUpdating,
+    updateProgress: function (pct, label) {
+      if (!updating) showUpdating();
+      setProgress(pct, label || 'Updating Serenity…');
     },
-    fail: fail
+    updateFailed: function () {
+      updating = false;
+      if (appReady) {
+        finished = false;
+        dismiss();
+      }
+    }
   };
-  setProgress(18, 'Loading…');
+  setProgress(8, 'Loading…');
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(tick);
+  else setTimeout(tick, 32);
   addEventListener('error', function (e) {
     if (e.target && (e.target.tagName === 'SCRIPT' || e.target.tagName === 'LINK')) {
       fail('A required file did not load');
@@ -232,14 +319,24 @@
         <input type="color" id="color-native" value="#7a3b8f" aria-label="Custom pigment">
       </label>
     </div>
-    <button type="button" id="themes-toggle" title="Color theme" aria-label="Choose color theme" aria-haspopup="true">Theme</button>
-    <button type="button" id="zoom-btn" class="zoom-btn" title="Zoom" aria-label="Zoom" aria-haspopup="dialog" aria-expanded="false" aria-controls="zoom-control">
-      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.25"/><path d="M15.4 15.4 20.2 20.2"/></svg>
+    <button type="button" id="themes-toggle" title="Color Theme" aria-label="Color Theme" aria-haspopup="true">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+        <path fill="#f3e6c8" stroke="#8a7350" stroke-width="1.1" d="M12.1 3.4c-4.9 0-8.8 3.5-8.8 8.1 0 4.5 3.6 8.1 8.3 8.1 1.3 0 2.1-.7 2.1-1.7 0-.5-.2-.9-.5-1.3-.3-.3-.5-.7-.5-1.2 0-.9.7-1.6 1.7-1.6h1.9c2.6 0 4.6-1.9 4.6-4.4 0-3.4-3.8-6-8.8-6Z"/>
+        <circle cx="8.1" cy="9.1" r="1.45" fill="#e0301e"/>
+        <circle cx="11.6" cy="7.3" r="1.45" fill="#f6d409"/>
+        <circle cx="15.2" cy="8.8" r="1.45" fill="#0e5a9c"/>
+        <circle cx="8.6" cy="13.1" r="1.45" fill="#4f7d2a"/>
+        <circle cx="12.4" cy="12.2" r="1.45" fill="#4b2c7a"/>
+      </svg>
     </button>
   </div>
   <span id="color-swatch" hidden></span>
   <div id="themes-pop" class="themes-pop" hidden></div>
 </aside>
+
+<button type="button" id="zoom-btn" class="zoom-btn zoom-fab" title="Zoom" aria-label="Zoom" aria-haspopup="dialog" aria-expanded="false" aria-controls="zoom-control">
+  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.25"/><path d="M15.4 15.4 20.2 20.2"/></svg>
+</button>
 
 <div id="zoom-control" class="float-panel zoom zoom-flyout" hidden role="dialog" aria-label="Zoom">
   <button type="button" id="zoom-out" title="Zoom out" aria-label="Zoom out">
@@ -309,6 +406,18 @@
     </div>
     <div id="eraser-cfg">
       <p class="tool-note">Tap a fill or stroke to erase it.</p>
+    </div>
+  </div>
+</div>
+
+<div id="confirm-backdrop" class="confirm-backdrop" hidden>
+  <div id="confirm-dialog" class="confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-body">
+    <p class="confirm-kicker" id="confirm-kicker">Are you sure?</p>
+    <h2 id="confirm-title">Clear canvas?</h2>
+    <p id="confirm-body">This will clear your artwork and undo history. Are you sure?</p>
+    <div class="confirm-actions">
+      <button type="button" class="confirm-cancel" id="confirm-cancel">Cancel</button>
+      <button type="button" class="confirm-ok" id="confirm-ok">Clear</button>
     </div>
   </div>
 </div>

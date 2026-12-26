@@ -116,6 +116,13 @@
   background:rgba(255,255,255,.45);color:var(--ink);cursor:pointer;
   font-family:inherit
 }
+.zoom-fab{
+  position:fixed;z-index:26;
+  right:calc(14px + env(safe-area-inset-right));
+  bottom:calc(74px + env(safe-area-inset-bottom));
+  background:#f6f3ec;
+  box-shadow:0 8px 20px rgba(60,48,32,.12)
+}
 .zoom-btn:hover{background:rgba(44,42,40,.06)}
 .zoom-btn.on,.zoom-btn[aria-expanded="true"]{
   background:rgba(61,90,76,.12);border-color:rgba(61,90,76,.25);color:var(--accent)

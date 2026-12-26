@@ -89,6 +89,12 @@ function inspectBuild() {
   assert(sw.includes('stillness-app-'), 'sw.js missing versioned cache name');
   assert(sw.includes('skipWaiting'), 'sw.js missing skipWaiting');
   assert(sw.includes('clients.claim'), 'sw.js missing clients.claim');
+  assert(sw.includes('SKIP_WAITING'), 'sw.js missing SKIP_WAITING message handler');
+  assert(sw.includes('version.json'), 'sw.js missing version.json network-only handling');
+  const versionManifest = JSON.parse(fs.readFileSync(path.join(DOCS, 'version.json'), 'utf8'));
+  assert(versionManifest.version && versionManifest.builtAt, 'version.json missing version or builtAt');
+  assert(sw.includes('const VERSION = "' + versionManifest.version + '"'), 'sw.js version does not match version.json');
+  assert(!sw.includes('./version.json'), 'sw.js should not precache version.json');
 
   const assets = files.filter((f) => f.startsWith('assets/'));
   assert(assets.length >= 2, 'expected hashed assets');

@@ -144,30 +144,3 @@ export class RegionPaintCmd {
     if (this.newOverlay) this.layer.insertChild(this.item.index + 1, this.newOverlay);
   }
 }
-
-export class ClearCmd {
-  constructor(fills, extras) {
-    this.fills = fills;
-    this.extras = extras;
-    this.label = 'Clear';
-    this.kind = 'clear';
-  }
-  undo() {
-    this.fills.forEach(function (entry) {
-      entry.item.fillColor = entry.fill;
-    });
-    this.extras.forEach(function (entry) {
-      if (!entry.layer) return;
-      var idx = Math.max(0, Math.min(entry.index, entry.layer.children.length));
-      entry.layer.insertChild(idx, entry.item);
-    });
-  }
-  redo() {
-    this.fills.forEach(function (entry) {
-      entry.item.fillColor = 'white';
-    });
-    this.extras.forEach(function (entry) {
-      entry.item.remove();
-    });
-  }
-}

@@ -2,7 +2,8 @@ import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 
-const SKIP = new Set(['sw.js']);
+const SKIP = new Set(['sw.js', 'version.json']);
+const SOURCE_ROOTS = ['src', 'public', 'index.html', 'vite.config.js', 'package.json', 'tools/build-offline.js'];
 
 function walk(dir, base, out) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -17,6 +18,27 @@ function sha256(buf) {
   return crypto.createHash('sha256').update(buf).digest('hex');
 }
 
+function collectSourceFiles(root, rel, out) {
+  const abs = path.join(root, rel);
+  if (!fs.existsSync(abs)) return;
+  const stat = fs.statSync(abs);
+  if (stat.isDirectory()) {
+    for (const entry of fs.readdirSync(abs)) {
+      collectSourceFiles(root, path.join(rel, entry), out);
+    }
+    return;
+  }
+  out.push(rel.split(path.sep).join('/'));
+}
+
+export function computeBuildVersion(root = process.cwd()) {
+  const files = [];
+  for (const rel of SOURCE_ROOTS) collectSourceFiles(root, rel, files);
+  files.sort();
+  const hashed = files.map((rel) => rel + ':' + sha256(fs.readFileSync(path.join(root, rel))));
+  return sha256(hashed.join('\n')).slice(0, 16);
+}
+
 function swSource(version, files) {
   return `/* Serenity service worker: atomic versioned offline cache. Generated at build time. */
 const VERSION = ${JSON.stringify(version)};
@@ -29,6 +51,10 @@ function isAppNavigation(url) {
   const scopePath = new URL(self.registration.scope).pathname;
   if (!url.pathname.startsWith(scopePath) && url.pathname + '/' !== scopePath) return false;
   return true;
+}
+
+function isVersionManifest(url) {
+  return url.pathname.endsWith('/version.json');
 }
 
 self.addEventListener('install', (event) => {
@@ -55,11 +81,21 @@ self.addEventListener('activate', (event) => {
   })());
 });
 
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
+});
+
 async function cachedOrNetwork(request) {
   const cache = await caches.open(CACHE);
   const cached = await cache.match(request, { ignoreSearch: true });
   if (cached) return cached;
   return fetch(request);
+}
+
+async function networkOnly(request) {
+  return fetch(request, { cache: 'no-store' });
 }
 
 async function navigationResponse(request) {
@@ -106,6 +142,10 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   if (!isAppNavigation(url)) return;
   if (url.pathname.endsWith('/sw.js')) return;
+  if (isVersionManifest(url)) {
+    event.respondWith(networkOnly(request));
+    return;
+  }
 
   if (request.mode === 'navigate') {
     event.respondWith(navigationResponse(request));
@@ -116,7 +156,15 @@ self.addEventListener('fetch', (event) => {
 `;
 }
 
-export function buildOffline(outDir) {
+export function writeVersionManifest(outDir, version, builtAt = new Date().toISOString()) {
+  const payload = { version, builtAt };
+  fs.writeFileSync(path.join(outDir, 'version.json'), JSON.stringify(payload, null, 2) + '\n');
+  return payload;
+}
+
+export function buildOffline(outDir, version = computeBuildVersion()) {
+  writeVersionManifest(outDir, version);
+
   const files = [];
   walk(outDir, outDir, files);
   files.sort();
@@ -125,12 +173,6 @@ export function buildOffline(outDir) {
   for (const name of required) {
     if (!files.includes(name)) throw new Error('Build is missing ' + name);
   }
-
-  const hashed = files.map((rel) => {
-    const buf = fs.readFileSync(path.join(outDir, rel));
-    return rel + ':' + sha256(buf);
-  });
-  const version = sha256(hashed.join('\n')).slice(0, 16);
 
   const precache = ['./', './index.html'];
   for (const rel of files) {
