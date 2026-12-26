@@ -2,6 +2,7 @@ import paper from 'paper';
 import { S, PAT_NAMES, colorNameForHex } from './state.js';
 import { layers, zoomToFit, rebuildOutlines } from './canvas.js';
 import { undo, redo, updUndoUI } from './undo.js';
+import { snapshotClear, artworkIsBlank, hasCanvasChanges } from './artwork.js';
 import { generators } from './patterns/index.js';
 import { setHandpanVolume, unlockHandpan, startHandpan, stopHandpan, isHandpanPlaying } from './handpan.js';
 import { getAudioCtx } from './audio.js';
@@ -284,28 +285,70 @@ export function closeZoomFlyout() {
   setExpanded('zoom-btn', false);
 }
 
+function visualViewportBox() {
+  var vv = window.visualViewport;
+  if (vv) {
+    return {
+      top: vv.offsetTop,
+      left: vv.offsetLeft,
+      width: vv.width,
+      height: vv.height,
+      bottom: vv.offsetTop + vv.height,
+      right: vv.offsetLeft + vv.width
+    };
+  }
+  return {
+    top: 0,
+    left: 0,
+    width: window.innerWidth,
+    height: window.innerHeight,
+    bottom: window.innerHeight,
+    right: window.innerWidth
+  };
+}
+
 function placeZoomButton() {
   var btn = document.getElementById('zoom-btn');
   var dock = document.getElementById('color-dock');
-  if (!btn || !dock) return;
+  var wrap = document.getElementById('canvas-wrap');
+  if (!btn || !dock || !wrap) return;
+  var wr = wrap.getBoundingClientRect();
   var dr = dock.getBoundingClientRect();
-  var gap = 12;
-  btn.style.right = Math.max(12, window.innerWidth - dr.right + 14) + 'px';
-  btn.style.bottom = Math.max(12, window.innerHeight - dr.top + gap) + 'px';
+  var vis = visualViewportBox();
+  var gap = 14;
+  var dockTop = Math.min(dr.top, vis.bottom);
+  var visibleRight = Math.min(wr.right, vis.right);
+  var visibleBottom = Math.min(wr.bottom, vis.bottom);
+  var bottom = Math.max(gap, visibleBottom - dockTop + gap);
+  var right = Math.max(gap, wr.right - visibleRight + gap);
+  btn.style.right = right + 'px';
+  btn.style.bottom = bottom + 'px';
+  btn.style.left = 'auto';
+  btn.style.top = 'auto';
 }
 
 function placeZoomFlyout() {
   var fly = document.getElementById('zoom-control');
   var btn = document.getElementById('zoom-btn');
-  if (!fly || !btn) return;
+  var wrap = document.getElementById('canvas-wrap');
+  if (!fly || !btn || !wrap) return;
   placeZoomButton();
+  var wr = wrap.getBoundingClientRect();
   var br = btn.getBoundingClientRect();
+  var vis = visualViewportBox();
   var width = fly.offsetWidth || 180;
-  var left = br.right - width;
-  left = Math.max(12, Math.min(left, window.innerWidth - width - 12));
+  var left = br.right - wr.left - width;
+  var maxLeft = Math.min(wr.width, vis.right - wr.left) - width - 12;
+  left = Math.max(12, Math.min(left, maxLeft));
   fly.style.left = left + 'px';
   fly.style.right = 'auto';
-  fly.style.bottom = Math.max(12, window.innerHeight - br.top + 8) + 'px';
+  fly.style.bottom = Math.max(12, wr.bottom - br.top + 8) + 'px';
+}
+
+function syncZoomChrome() {
+  placeZoomButton();
+  var zoom = document.getElementById('zoom-control');
+  if (zoom && !zoom.hidden) placeZoomFlyout();
 }
 
 export function openZoomFlyout() {
@@ -450,40 +493,6 @@ export function openGallery() {
   if (grid) grid.scrollIntoView({ block: 'nearest' });
 }
 
-function snapshotClear() {
-  var fills = [];
-  var extras = [];
-  if (layers.patLayer) {
-    layers.patLayer.children.forEach(function (item, index) {
-      if (item.data && item.data.fillable) {
-        fills.push({
-          item: item,
-          fill: item.fillColor ? item.fillColor.clone() : new paper.Color('white')
-        });
-      } else if (!(item.data && item.data.outline)) {
-        extras.push({ item: item, layer: layers.patLayer, index: index });
-      }
-    });
-  }
-  if (layers.brushLayer) {
-    layers.brushLayer.children.forEach(function (item, index) {
-      extras.push({ item: item, layer: layers.brushLayer, index: index });
-    });
-  }
-  extras.sort(function (a, b) { return a.index - b.index; });
-  return { fills: fills, extras: extras };
-}
-
-function artworkIsBlank(snap) {
-  var painted = snap.fills.some(function (entry) {
-    var c = entry.fill;
-    if (!c) return false;
-    if (c.gradient) return true;
-    return !(c.red > 0.99 && c.green > 0.99 && c.blue > 0.99);
-  });
-  return !painted && snap.extras.length === 0;
-}
-
 function performClear() {
   var snap = snapshotClear();
   if (!artworkIsBlank(snap)) {
@@ -497,6 +506,7 @@ function performClear() {
 }
 
 export function clearArtwork() {
+  if (!hasCanvasChanges()) return;
   openConfirm({
     title: 'Clear canvas?',
     body: 'This will clear your artwork and undo history. Are you sure?',
@@ -504,6 +514,8 @@ export function clearArtwork() {
     onConfirm: performClear
   });
 }
+
+export { hasCanvasChanges };
 
 export function setTool(t) {
   S.tool = t;
@@ -581,7 +593,7 @@ export function setupUI() {
     toggleToolFlyout();
   });
 
-  placeZoomButton();
+  syncZoomChrome();
   document.getElementById('zoom-btn').addEventListener('click', function (ev) {
     ev.stopPropagation();
     toggleZoomFlyout();
@@ -707,18 +719,30 @@ export function setupUI() {
   };
 
   var pgrid = document.getElementById('pat-grid');
+  var spiroIndex = PAT_NAMES.indexOf('Spirograph');
   PAT_NAMES.forEach(function (name, i) {
     var b = document.createElement('button'); b.className = 'pbtn' + (i === 0 ? ' active' : ''); b.textContent = name;
     b.onclick = function () {
-      if (i === S.pat) {
+      var regenerating = i === spiroIndex;
+      if (i === S.pat && !regenerating) {
         closeChrome();
         return;
       }
+      function applyPattern() {
+        loadPattern(i);
+        closeChrome();
+      }
+      if (!hasCanvasChanges()) {
+        applyPattern();
+        return;
+      }
       openConfirm({
-        title: 'Switch to ' + name + '?',
-        body: 'Changing patterns will clear your current artwork. Are you sure?',
-        confirmLabel: 'Switch Pattern',
-        onConfirm: function () { loadPattern(i); }
+        title: regenerating && i === S.pat ? 'New Spirograph?' : 'Switch to ' + name + '?',
+        body: regenerating && i === S.pat
+          ? 'Generating a new Spirograph will clear your current artwork. Are you sure?'
+          : 'Changing patterns will clear your current artwork. Are you sure?',
+        confirmLabel: regenerating && i === S.pat ? 'New Pattern' : 'Switch Pattern',
+        onConfirm: applyPattern
       });
     };
     pgrid.appendChild(b);
@@ -749,17 +773,41 @@ export function setupUI() {
       closeChrome();
     }
   });
-  window.addEventListener('resize', function () {
+  function syncChromeLayout() {
     var fly = document.getElementById('tool-flyout');
     if (fly && !fly.hidden) placeToolFlyout();
-    placeZoomButton();
-    var zoom = document.getElementById('zoom-control');
-    if (zoom && !zoom.hidden) placeZoomFlyout();
+    syncZoomChrome();
     HEADER_POPS.forEach(function (entry) {
       var pop = document.getElementById(entry.pop);
       var btn = document.getElementById(entry.btn);
       if (pop && !pop.hidden) placeHeaderPop(pop, btn);
     });
+  }
+  window.addEventListener('resize', syncChromeLayout);
+  window.addEventListener('orientationchange', function () {
+    syncChromeLayout();
+    setTimeout(syncChromeLayout, 80);
+    setTimeout(syncChromeLayout, 240);
+  });
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', syncChromeLayout);
+    window.visualViewport.addEventListener('scroll', syncChromeLayout);
+  }
+  if (typeof ResizeObserver === 'function') {
+    var dock = document.getElementById('color-dock');
+    var header = document.getElementById('toolbar');
+    var wrap = document.getElementById('canvas-wrap');
+    var ro = new ResizeObserver(syncChromeLayout);
+    if (dock) ro.observe(dock);
+    if (header) ro.observe(header);
+    if (wrap) ro.observe(wrap);
+  }
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(syncChromeLayout).catch(function () {});
+  }
+  requestAnimationFrame(function () {
+    syncChromeLayout();
+    requestAnimationFrame(syncChromeLayout);
   });
 
   document.addEventListener('pointerdown', function (ev) {

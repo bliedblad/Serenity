@@ -273,9 +273,10 @@ async function runViewport(browser, name, viewport) {
   const stayAfter = await page.$eval('#stay-lines', (el) => el.getAttribute('aria-checked'));
   assert(stayBefore !== stayAfter, name + ' Stay in lines did not toggle');
   await page.click('#stay-lines');
+  const stylusBefore = await page.$eval('#stylus-only', (el) => el.getAttribute('aria-checked'));
   await page.click('#stylus-only');
-  const stylus = await page.$eval('#stylus-only', (el) => el.getAttribute('aria-checked'));
-  assert(stylus === 'true', name + ' Stylus only did not toggle');
+  const stylusAfter = await page.$eval('#stylus-only', (el) => el.getAttribute('aria-checked'));
+  assert(stylusBefore !== stylusAfter, name + ' Stylus only did not toggle');
   await page.click('#stylus-only');
   await page.$eval('#vol', (el) => { el.value = '70'; el.dispatchEvent(new Event('input', { bubbles: true })); });
   const vol = await page.$eval('#vol-v', (el) => el.textContent);
@@ -287,11 +288,9 @@ async function runViewport(browser, name, viewport) {
   await page.click('#patterns-btn');
   await page.waitForSelector('#patterns-pop:not([hidden])');
   const patternCount = await page.$$eval('#pat-grid .pbtn', (els) => els.length);
-  assert(patternCount === 13, name + ' expected 13 patterns, got ' + patternCount);
+  assert(patternCount === 14, name + ' expected 14 patterns, got ' + patternCount);
   await page.screenshot({ path: ART + '/toolbar-' + name + '-patterns.png' });
   await page.$$eval('#pat-grid .pbtn', (els) => els[1].click());
-  await page.waitForSelector('#confirm-backdrop:not([hidden])');
-  await page.click('#confirm-ok');
   await sleep(200);
   const floralActive = await page.$eval('#pat-grid .pbtn:nth-child(2)', (el) => el.classList.contains('active'));
   assert(floralActive, name + ' Patterns did not switch to Floral');

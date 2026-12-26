@@ -117,7 +117,7 @@
   font-family:inherit
 }
 .zoom-fab{
-  position:fixed;z-index:26;
+  position:absolute;z-index:26;
   right:calc(14px + env(safe-area-inset-right));
   bottom:calc(74px + env(safe-area-inset-bottom));
   background:#f6f3ec;

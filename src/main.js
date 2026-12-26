@@ -74,6 +74,7 @@ try {
           paper.project.importJSON(json);
           restoreLayers();
           zoomToFit();
+          updUndoUI();
           history.replaceState(null, '', window.location.pathname);
         } else {
           loadPattern(0);

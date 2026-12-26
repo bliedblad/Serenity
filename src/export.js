@@ -3,6 +3,7 @@ import LZString from 'lz-string';
 import { S, SZ } from './state.js';
 import { layers, zoomToFit, restoreLayers } from './canvas.js';
 import { toast, renderGallery } from './ui.js';
+import { updUndoUI } from './undo.js';
 
 var GALLERY_KEY = 'stillness-gallery';
 var MAX_GALLERY = 12;
@@ -62,6 +63,7 @@ export function loadFromGallery(id) {
     S.pat = item.patternIndex || 0;
     document.querySelectorAll('.pbtn').forEach(function (b, i) { b.classList.toggle('active', i === S.pat); });
     zoomToFit();
+    updUndoUI();
     toast('Loaded from gallery!');
   } catch (e) { toast('Load failed'); }
 }
@@ -126,6 +128,7 @@ export function setupExport(cvs) {
       S.pat = +(localStorage.getItem('stillness-pat') || 0);
       document.querySelectorAll('.pbtn').forEach(function (b, i) { b.classList.toggle('active', i === S.pat); });
       zoomToFit();
+      updUndoUI();
       toast('Progress loaded!');
     } catch (e) { toast('Load failed'); }
   };
