@@ -1,6 +1,7 @@
 import { confirmOpen, openConfirm } from './ui.js';
 
 const BUILD_VERSION = typeof __SERENITY_BUILD_VERSION__ === 'string' ? __SERENITY_BUILD_VERSION__ : 'dev';
+const APP_VERSION = typeof __SERENITY_APP_VERSION__ === 'string' ? __SERENITY_APP_VERSION__ : '0.0.0';
 const CHECK_GAP_MS = 30000;
 const FETCH_TIMEOUT_MS = 4000;
 const UPDATE_MIN_MS = 1000;
@@ -104,12 +105,33 @@ async function activateWaitingWorker(registration) {
   }
 }
 
-async function applyUpdate(remoteVersion) {
+function remoteAppVersion(remote) {
+  return remote && typeof remote.appVersion === 'string' ? remote.appVersion : '';
+}
+
+function updateSplashLabel(remote) {
+  const next = remoteAppVersion(remote);
+  if (next && next !== APP_VERSION) return 'Updating from ' + APP_VERSION + ' to ' + next + '…';
+  if (APP_VERSION) return 'Updating Serenity (v' + APP_VERSION + ')…';
+  return 'Updating Serenity…';
+}
+
+function updateModalBody(remote) {
+  const next = remoteAppVersion(remote);
+  if (next && next !== APP_VERSION) {
+    return 'Serenity ' + next + ' is ready (you\'re on ' + APP_VERSION + '). Updating will reload the app and clear any unsaved work on the canvas.';
+  }
+  return 'A newer version of Serenity is ready (' + APP_VERSION + '). Updating will reload the app and clear any unsaved work on the canvas.';
+}
+
+async function applyUpdate(remote) {
   if (updating) return;
   updating = true;
+  const remoteVersion = remote && remote.version ? remote.version : remote;
+  const label = updateSplashLabel(remote && remote.version ? remote : null);
   markReloaded(remoteVersion);
   const api = launchApi();
-  if (api.updating) api.updating();
+  if (api.updating) api.updating(label);
   const startedAt = Date.now();
 
   const finishReload = async function () {
@@ -123,12 +145,12 @@ async function applyUpdate(remoteVersion) {
   }, UPDATE_FALLBACK_MS);
 
   try {
-    if (api.updateProgress) api.updateProgress(34, 'Updating Serenity…');
+    if (api.updateProgress) api.updateProgress(34, label);
     if ('serviceWorker' in navigator) {
       const registration = await navigator.serviceWorker.getRegistration('./')
         || await navigator.serviceWorker.getRegistration()
         || null;
-      if (api.updateProgress) api.updateProgress(62, 'Updating Serenity…');
+      if (api.updateProgress) api.updateProgress(62, label);
       if (registration) {
         await registration.update();
         await activateWaitingWorker(registration);
@@ -136,7 +158,7 @@ async function applyUpdate(remoteVersion) {
         await activateWaitingWorker(registration);
       }
     }
-    if (api.updateProgress) api.updateProgress(100, 'Updating Serenity…');
+    if (api.updateProgress) api.updateProgress(100, label);
     clearTimeout(fallback);
     await finishReload();
   } catch (err) {
@@ -150,13 +172,14 @@ async function applyUpdate(remoteVersion) {
   }
 }
 
-function promptUpdate(remoteVersion) {
+function promptUpdate(remote) {
+  const remoteVersion = remote.version;
   if (promptVersion === remoteVersion && confirmOpen()) return;
   promptVersion = remoteVersion;
   openConfirm({
     hideKicker: true,
     title: 'Update available',
-    body: 'A newer version of Serenity is ready. Updating will reload the app and clear any unsaved work on the canvas.',
+    body: updateModalBody(remote),
     cancelLabel: 'Later',
     confirmLabel: 'Update',
     onCancel: function () {
@@ -165,7 +188,7 @@ function promptUpdate(remoteVersion) {
     },
     onConfirm: function () {
       promptVersion = null;
-      applyUpdate(remoteVersion);
+      applyUpdate(remote);
     },
   });
 }
@@ -183,12 +206,12 @@ export async function checkForUpdate(force, mode) {
     if (remote.version === BUILD_VERSION) return;
     if (alreadyReloaded(remote.version)) return;
     if (mode === 'initial') {
-      await applyUpdate(remote.version);
+      await applyUpdate(remote);
       return;
     }
     if (alreadyDismissed(remote.version)) return;
     if (confirmOpen()) return;
-    promptUpdate(remote.version);
+    promptUpdate(remote);
   } finally {
     checking = false;
   }
@@ -204,4 +227,4 @@ export function setupUpdateChecks() {
   });
 }
 
-export { BUILD_VERSION };
+export { BUILD_VERSION, APP_VERSION };

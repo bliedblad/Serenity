@@ -93,6 +93,7 @@ function inspectBuild() {
   assert(sw.includes('version.json'), 'sw.js missing version.json network-only handling');
   const versionManifest = JSON.parse(fs.readFileSync(path.join(DOCS, 'version.json'), 'utf8'));
   assert(versionManifest.version && versionManifest.builtAt, 'version.json missing version or builtAt');
+  assert(versionManifest.appVersion, 'version.json missing appVersion');
   assert(sw.includes('const VERSION = "' + versionManifest.version + '"'), 'sw.js version does not match version.json');
   assert(!sw.includes('./version.json'), 'sw.js should not precache version.json');
 

@@ -46,8 +46,12 @@
     transition:width 80ms linear
   }
   #stillness_progress[hidden]{display:none}
+  #stillness_version{
+    margin:0;font-size:12px;letter-spacing:.04em;
+    color:rgba(44,42,40,.46)
+  }
 </style>
-  <script type="module" crossorigin src="/Serenity/assets/index-DNCmQabM.js"></script>
+  <script type="module" crossorigin src="/Serenity/assets/index-ahNo9DaK.js"></script>
   <link rel="stylesheet" crossorigin href="/Serenity/assets/index-D6KxfuwN.css">
 </head>
 <body>
@@ -57,6 +61,7 @@
   <h1>Serenity</h1>
   <div id="stillness_progress" role="progressbar" aria-label="Loading Serenity" aria-valuemin="0" aria-valuemax="100" aria-valuenow="8"><div></div></div>
   <p id="stillness_progress_text" role="status">Loading…</p>
+  <p id="stillness_version">v1.1.0</p>
 </div>
 <script>
 (function () {
@@ -69,6 +74,7 @@
   var appReady = false;
   var fading = false;
   var updating = false;
+  var updateLabel = 'Updating Serenity…';
   var startedAt = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
   var MIN_MS = 1000;
   var shown = 8;
@@ -91,18 +97,19 @@
     if (overlay) return overlay;
     overlay = document.createElement('div');
     overlay.id = 'stillness_loading';
-    overlay.innerHTML = '<img src="./apple-touch-icon.png" alt="" width="112" height="112"><h1>Serenity</h1><div id="stillness_progress" role="progressbar" aria-label="Updating Serenity" aria-valuemin="0" aria-valuemax="100" aria-valuenow="8"><div></div></div><p id="stillness_progress_text" role="status">Updating Serenity…</p>';
+    overlay.innerHTML = '<img src="./apple-touch-icon.png" alt="" width="112" height="112"><h1>Serenity</h1><div id="stillness_progress" role="progressbar" aria-label="Updating Serenity" aria-valuemin="0" aria-valuemax="100" aria-valuenow="8"><div></div></div><p id="stillness_progress_text" role="status">Updating Serenity…</p><p id="stillness_version">v1.1.0</p>';
     document.body.appendChild(overlay);
     bar = document.getElementById('stillness_progress');
     fill = bar && bar.firstElementChild;
     text = document.getElementById('stillness_progress_text');
     return overlay;
   }
-  function showUpdating() {
+  function showUpdating(label) {
     updating = true;
     finished = false;
     fading = false;
     failed = false;
+    if (label) updateLabel = label;
     ensureOverlay();
     overlay.hidden = false;
     overlay.classList.remove('done');
@@ -110,7 +117,7 @@
     overlay.style.opacity = '1';
     overlay.style.pointerEvents = 'auto';
     if (bar) bar.setAttribute('aria-label', 'Updating Serenity');
-    setProgress(Math.max(shown, 18), 'Updating Serenity…');
+    setProgress(Math.max(shown, 18), updateLabel);
   }
   function hideOverlay() {
     if (!overlay) return;
@@ -135,7 +142,7 @@
     hideOverlay();
   }
   function stage(elapsed) {
-    if (updating) return { pct: Math.max(shown, 18), label: 'Updating Serenity…' };
+    if (updating) return { pct: Math.max(shown, 18), label: updateLabel };
     if (appReady && elapsed >= MIN_MS) return { pct: 100, label: 'Starting…' };
     if (elapsed < 340) return { pct: 8 + (elapsed / 340) * 28, label: 'Loading…' };
     if (elapsed < 720) return { pct: 36 + ((elapsed - 340) / 380) * 32, label: 'Preparing canvas…' };
@@ -172,8 +179,9 @@
     fail: fail,
     updating: showUpdating,
     updateProgress: function (pct, label) {
-      if (!updating) showUpdating();
-      setProgress(pct, label || 'Updating Serenity…');
+      if (label) updateLabel = label;
+      if (!updating) showUpdating(updateLabel);
+      setProgress(pct, label || updateLabel);
     },
     updateFailed: function () {
       updating = false;
