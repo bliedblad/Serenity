@@ -43,6 +43,16 @@
   width:min(260px, calc(100vw - 24px));
   padding:12px 14px 10px
 }
+.settings-version{
+  margin:10px 0 0;
+  padding:8px 2px 2px;
+  border-top:1px solid var(--line);
+  font-size:10px;
+  letter-spacing:.04em;
+  color:var(--ink-soft);
+  text-align:center;
+  opacity:.72
+}
 .history-panel{
   width:min(250px, calc(100vw - 24px));
   max-height:calc(100vh - 156px);
