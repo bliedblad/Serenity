@@ -7,10 +7,10 @@
   .tb{min-height:44px;padding:8px 9px;font-size:12px}
 }
 @media(max-width:900px){
-  .zoom-flyout{bottom:109px}
-  .zoom-fab{bottom:67px}
+  .zoom-flyout{bottom:125px}
+  .zoom-fab{bottom:83px}
 }
 @media(max-width:640px){
-  .zoom-flyout{bottom:99px}
-  .zoom-fab{bottom:61px}
+  .zoom-flyout{bottom:109px}
+  .zoom-fab{bottom:71px}
 }

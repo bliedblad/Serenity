@@ -47,8 +47,8 @@
   }
   #stillness_progress[hidden]{display:none}
 </style>
-  <script type="module" crossorigin src="/Serenity/assets/index-DyIRdZTe.js"></script>
-  <link rel="stylesheet" crossorigin href="/Serenity/assets/index-BrvHQTTN.css">
+  <script type="module" crossorigin src="/Serenity/assets/index-P6OIyCz3.js"></script>
+  <link rel="stylesheet" crossorigin href="/Serenity/assets/index-Bigap9-x.css">
 </head>
 <body>
 
@@ -56,7 +56,7 @@
   <img src="./apple-touch-icon.png" alt="" width="112" height="112">
   <h1>Serenity</h1>
   <div id="stillness_progress" role="progressbar" aria-label="Loading Serenity" aria-valuemin="0" aria-valuemax="100" aria-valuenow="8"><div></div></div>
-  <p id="stillness_progress_text" role="status">Loading version 1.1.8…</p>
+  <p id="stillness_progress_text" role="status">Loading version 1.1.9…</p>
 </div>
 <script>
 (function () {
@@ -69,7 +69,7 @@
   var appReady = false;
   var fading = false;
   var updating = false;
-  var loadingLabel = 'Loading version 1.1.8…';
+  var loadingLabel = 'Loading version 1.1.9…';
   var updateLabel = 'Updating Serenity…';
   var startedAt = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
   var MIN_MS = 1000;
@@ -339,7 +339,7 @@
       <span class="v" id="vol-v">50</span>
     </div>
   </div>
-  <p class="settings-version" id="settings-version">Version 1.1.8</p>
+  <p class="settings-version" id="settings-version">Version 1.1.9</p>
 </div>
 
 <aside id="color-dock" class="float-panel palette-bar" role="complementary" aria-label="Color bar">
@@ -356,18 +356,20 @@
         <input type="color" id="color-native" value="#7a3b8f" aria-label="Custom pigment">
       </label>
     </div>
-    <button type="button" id="themes-toggle" title="Color Theme" aria-label="Color Theme" aria-haspopup="true">
-      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <rect x="4" y="5" width="7" height="14" rx="2"/>
-        <path d="M11 7.2 15.6 5.6a2 2 0 0 1 2.5 1.2l2.1 5.9a2 2 0 0 1-1.2 2.5L11 18.2"/>
-        <path d="M11 12.2l6.2 1.8a2 2 0 0 1 1.3 2.5l-.8 2.6a2 2 0 0 1-2.5 1.3L11 19"/>
-        <circle cx="7.5" cy="15.8" r="0.9" fill="currentColor" stroke="none"/>
-      </svg>
-      <span id="themes-btn-label">Color Theme</span>
-    </button>
+    <div class="themes-anchor">
+      <button type="button" id="themes-toggle" title="Color Theme" aria-label="Color Theme" aria-haspopup="true">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="4" y="5" width="7" height="14" rx="2"/>
+          <path d="M11 7.2 15.6 5.6a2 2 0 0 1 2.5 1.2l2.1 5.9a2 2 0 0 1-1.2 2.5L11 18.2"/>
+          <path d="M11 12.2l6.2 1.8a2 2 0 0 1 1.3 2.5l-.8 2.6a2 2 0 0 1-2.5 1.3L11 19"/>
+          <circle cx="7.5" cy="15.8" r="0.9" fill="currentColor" stroke="none"/>
+        </svg>
+        <span id="themes-btn-label">Color Theme</span>
+      </button>
+      <div id="themes-pop" class="themes-pop" hidden></div>
+    </div>
   </div>
   <span id="color-swatch" hidden></span>
-  <div id="themes-pop" class="themes-pop" hidden></div>
 </aside>
 
 <div id="tool-flyout" class="float-panel tool-flyout" hidden role="dialog" aria-label="Drawing tools">
