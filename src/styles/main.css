@@ -6,7 +6,7 @@
 html,body{height:100%;overflow:hidden}
 body{
   background:var(--paper);color:var(--ink);
-  font-family:'Nunito Sans',sans-serif;
+  font-family:"Avenir Next","Helvetica Neue",system-ui,sans-serif;
   user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
   overscroll-behavior:none;
 }
@@ -154,7 +154,7 @@ body{
 .confirm-kicker[hidden]{display:none !important}
 .confirm-dialog h2{
   margin:0 0 8px;
-  font-family:Fraunces,Georgia,serif;font-weight:600;
+  font-family:"Avenir Next","Helvetica Neue",system-ui,sans-serif;font-weight:600;
   font-size:22px;letter-spacing:.01em;text-align:center
 }
 .confirm-dialog p#confirm-body{

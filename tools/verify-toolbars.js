@@ -314,7 +314,15 @@ async function runViewport(browser, name, viewport) {
   const floralActive = await page.$eval('#pat-grid .pbtn:nth-child(2)', (el) => el.classList.contains('active'));
   assert(floralActive, name + ' Patterns did not switch to Floral');
 
-  await page.evaluate(() => localStorage.removeItem('stillness-gallery'));
+  await page.evaluate(async () => {
+    localStorage.removeItem('stillness-gallery');
+    await new Promise((resolve, reject) => {
+      const req = indexedDB.deleteDatabase('serenity-gallery');
+      req.onsuccess = () => resolve();
+      req.onerror = () => reject(req.error);
+      req.onblocked = () => resolve();
+    });
+  });
   await page.click('#file-btn');
   await page.waitForSelector('#file-pop:not([hidden])');
   const fileUi = await page.evaluate(() => {
@@ -338,7 +346,7 @@ async function runViewport(browser, name, viewport) {
       inViewport: box.left >= 8 && box.right <= window.innerWidth - 8 && box.top >= 8 && box.bottom <= dock.top - 4
     };
   });
-  assert(fileUi.labels === 'Download|Share Image|Share Link|Save project|Open project…|Save to Gallery', name + ' File options: ' + fileUi.labels);
+  assert(fileUi.labels === 'Download|Share Image|Share Link|Save project (.ser)|Open project…|Save to Gallery', name + ' File options: ' + fileUi.labels);
   assert(fileUi.sections === 'Export image|Format|Project|My Gallery', name + ' File sections: ' + fileUi.sections);
   assert(fileUi.formats === 'PNG|SVG', name + ' File format toggle: ' + fileUi.formats);
   assert(fileUi.png && fileUi.svg, name + ' File popover missing PNG/SVG download handlers');
@@ -348,18 +356,44 @@ async function runViewport(browser, name, viewport) {
   assert(fileUi.inViewport, name + ' File popover clips the viewport or footer: ' + JSON.stringify(fileUi));
   await page.screenshot({ path: ART + '/toolbar-' + name + '-file.png' });
   await page.click('#save-gallery');
-  await sleep(200);
-  const galleryCount = await page.evaluate(() => JSON.parse(localStorage.getItem('stillness-gallery') || '[]').length);
+  await page.waitForSelector('#file-pop #gallery-grid .gallery-item', { timeout: 5000 });
+  const galleryCount = await page.evaluate(async () => {
+    return await new Promise((resolve, reject) => {
+      const req = indexedDB.open('serenity-gallery', 1);
+      req.onerror = () => reject(req.error);
+      req.onsuccess = () => {
+        const db = req.result;
+        const tx = db.transaction('items', 'readonly');
+        const getAll = tx.objectStore('items').getAll();
+        getAll.onsuccess = () => { db.close(); resolve((getAll.result || []).length); };
+        getAll.onerror = () => { db.close(); reject(getAll.error); };
+      };
+    });
+  });
   assert(galleryCount >= 1, name + ' Save to Gallery did not store a gallery item');
   const thumbs = await page.$$eval('#file-pop #gallery-grid .gallery-item', (els) => els.length);
   assert(thumbs >= 1, name + ' saved gallery item is not visible');
-  await page.click('#file-pop .gallery-thumb');
-  await sleep(150);
+  await page.$eval('#file-pop .gallery-thumb', (el) => el.click());
+  await sleep(250);
   await page.click('#file-btn');
   await page.waitForSelector('#file-pop:not([hidden])');
-  await page.click('#file-pop .gallery-del');
-  await sleep(80);
-  const afterDelete = await page.evaluate(() => JSON.parse(localStorage.getItem('stillness-gallery') || '[]').length);
+  await page.waitForSelector('#file-pop .gallery-del', { timeout: 5000 });
+  await sleep(120);
+  await page.$eval('#file-pop .gallery-del', (el) => el.click());
+  await page.waitForFunction(() => document.querySelectorAll('#file-pop #gallery-grid .gallery-item').length === 0, { timeout: 5000 });
+  const afterDelete = await page.evaluate(async () => {
+    return await new Promise((resolve, reject) => {
+      const req = indexedDB.open('serenity-gallery', 1);
+      req.onerror = () => reject(req.error);
+      req.onsuccess = () => {
+        const db = req.result;
+        const tx = db.transaction('items', 'readonly');
+        const getAll = tx.objectStore('items').getAll();
+        getAll.onsuccess = () => { db.close(); resolve((getAll.result || []).length); };
+        getAll.onerror = () => { db.close(); reject(getAll.error); };
+      };
+    });
+  });
   assert(afterDelete === 0, name + ' gallery delete failed');
 
   await page.close();

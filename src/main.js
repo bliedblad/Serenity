@@ -8,7 +8,7 @@ import './styles/color-picker.css';
 import { setHandpanVolume } from './handpan.js';
 import { updUndoUI, doUndo, doRedo } from './undo.js';
 import { setupIosUndoBridge } from './ios-undo-bridge.js';
-import { setupUI, loadPattern, renderGallery } from './ui.js';
+import { setupUI, loadPattern } from './ui.js';
 import { setupTools } from './tools.js';
 import { setupExport, shareAsImage, shareAsUrl, saveToGallery } from './export.js';
 import { setupUpdateChecks, APP_VERSION } from './update.js';
@@ -55,7 +55,6 @@ try {
   document.getElementById('redo-btn').onclick = doRedo;
   document.getElementById('save-gallery').onclick = function () {
     saveToGallery(cvs);
-    renderGallery();
   };
 
   // Share buttons
