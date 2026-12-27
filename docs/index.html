@@ -47,8 +47,8 @@
   }
   #stillness_progress[hidden]{display:none}
 </style>
-  <script type="module" crossorigin src="/Serenity/assets/index-CXm-HNPR.js"></script>
-  <link rel="stylesheet" crossorigin href="/Serenity/assets/index-D6OeYsBJ.css">
+  <script type="module" crossorigin src="/Serenity/assets/index-Zw95Bssa.js"></script>
+  <link rel="stylesheet" crossorigin href="/Serenity/assets/index-CFU-Xzvb.css">
 </head>
 <body>
 
@@ -56,7 +56,7 @@
   <img src="./apple-touch-icon.png" alt="" width="112" height="112">
   <h1>Serenity</h1>
   <div id="stillness_progress" role="progressbar" aria-label="Loading Serenity" aria-valuemin="0" aria-valuemax="100" aria-valuenow="8"><div></div></div>
-  <p id="stillness_progress_text" role="status">Loading version 1.1.3…</p>
+  <p id="stillness_progress_text" role="status">Loading version 1.1.4…</p>
 </div>
 <script>
 (function () {
@@ -69,7 +69,7 @@
   var appReady = false;
   var fading = false;
   var updating = false;
-  var loadingLabel = 'Loading version 1.1.3…';
+  var loadingLabel = 'Loading version 1.1.4…';
   var updateLabel = 'Updating Serenity…';
   var startedAt = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
   var MIN_MS = 1000;
@@ -222,17 +222,9 @@
 <header id="toolbar" class="float-panel app-header" role="banner">
   <div class="header-cluster header-actions" role="toolbar" aria-label="Studio actions">
     <div class="header-group header-left">
-      <button class="act patterns-act" id="patterns-btn" title="Patterns" aria-label="Patterns" aria-expanded="false" aria-controls="patterns-pop">
-        <img src="apple-touch-icon.png" width="22" height="22" alt="">
-        <span>Patterns</span>
-      </button>
-      <button class="act" id="export-btn" title="Export" aria-label="Export" aria-expanded="false" aria-controls="export-pop">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6 M20 4l-9 9 M18 13v6H5V6h6"/></svg>
-        <span>Export</span>
-      </button>
-      <button class="act" id="save-btn" title="Save" aria-label="Save" aria-expanded="false" aria-controls="save-pop">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11 M7.5 10.5 12 15l4.5-4.5 M5 19.5h14"/></svg>
-        <span>Save</span>
+      <button class="act" id="file-btn" title="File" aria-label="File" aria-expanded="false" aria-controls="file-pop">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14 M5 12h14 M5 17h14"/></svg>
+        <span>File</span>
       </button>
     </div>
     <div class="header-group header-center">
@@ -254,6 +246,10 @@
       </button>
     </div>
     <div class="header-group header-right">
+      <button class="act" id="patterns-btn" title="Patterns" aria-label="Patterns" aria-expanded="false" aria-controls="patterns-pop">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1.55"/><path d="M12 4.15c2.15 2.45 2.15 4.85 0 7.3-2.15-2.45-2.15-4.85 0-7.3Z"/><path d="M12 12.55c2.15 2.45 2.15 4.85 0 7.3-2.15-2.45-2.15-4.85 0-7.3Z"/><path d="M4.15 12c2.45-2.15 4.85-2.15 7.3 0-2.45 2.15-4.85 2.15-7.3 0Z"/><path d="M12.55 12c2.45-2.15 4.85-2.15 7.3 0-2.45 2.15-4.85 2.15-7.3 0Z"/></svg>
+        <span>Patterns</span>
+      </button>
       <button class="act" id="settings-btn" title="Settings" aria-label="Settings" aria-expanded="false" aria-controls="settings-pop">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9 M17 7h3 M4 17h3 M11 17h9 M15 5v4 M9 15v4"/></svg>
         <span>Settings</span>
@@ -262,7 +258,7 @@
   </div>
 </header>
 
-<div id="patterns-pop" class="float-panel header-pop patterns-pop" hidden role="dialog" aria-label="Patterns">
+<div id="patterns-pop" class="float-panel header-pop patterns-pop" hidden role="dialog" aria-label="Patterns" data-align="right">
   <div class="panel-head">
     <span>Patterns</span>
     <span class="sub">Choose a coloring page. Spirograph makes a new page each time.</span>
@@ -270,28 +266,30 @@
   <div class="pgrid" id="pat-grid"></div>
 </div>
 
-<div id="export-pop" class="float-panel header-pop export-pop" hidden role="dialog" aria-label="Export">
+<div id="file-pop" class="float-panel header-pop file-pop" hidden role="dialog" aria-label="File" data-align="left">
   <div class="panel-head">
-    <span>Export</span>
-    <span class="sub">Download, keep progress, or share a coloring.</span>
+    <span>File</span>
+    <span class="sub">Save, export, or share this coloring.</span>
   </div>
-  <button class="xbtn" id="x-png">Save as PNG</button>
-  <button class="xbtn sec" id="x-svg">Save as SVG</button>
-  <button class="xbtn sec" id="x-save">Save Progress</button>
-  <button class="xbtn sec" id="x-load">Load Progress</button>
-  <button class="xbtn sec" id="x-share-img">Share Image</button>
-  <button class="xbtn sec" id="x-share-url">Share Link</button>
-</div>
-
-<div id="save-pop" class="float-panel header-pop save-pop" hidden role="dialog" aria-label="Save">
-  <div class="panel-head">
-    <span>Save</span>
-    <span class="sub">Keep this page in My Gallery.</span>
+  <div class="file-section">
+    <div class="st">Gallery</div>
+    <button class="xbtn" id="save-gallery">Save to Gallery</button>
+    <div class="st">My Gallery</div>
+    <div id="gallery-grid"></div>
+    <p class="gallery-empty" id="gallery-empty">Saved pages appear here after you tap Save to Gallery.</p>
   </div>
-  <button class="xbtn" id="save-gallery">Save to Gallery</button>
-  <div class="st">My Gallery</div>
-  <div id="gallery-grid"></div>
-  <p class="gallery-empty" id="gallery-empty">Saved pages appear here after you tap Save to Gallery.</p>
+  <div class="file-section">
+    <div class="st">Export &amp; Share</div>
+    <button class="xbtn" id="x-png">Save as PNG</button>
+    <button class="xbtn sec" id="x-svg">Save as SVG</button>
+    <button class="xbtn sec" id="x-share-img">Share Image</button>
+    <button class="xbtn sec" id="x-share-url">Share Link</button>
+  </div>
+  <div class="file-section">
+    <div class="st">Progress</div>
+    <button class="xbtn sec" id="x-save">Save Progress</button>
+    <button class="xbtn sec" id="x-load">Load Progress</button>
+  </div>
 </div>
 
 <div id="history-pop" class="float-panel header-pop history-panel" hidden role="dialog" aria-label="History">
@@ -302,7 +300,7 @@
   <div class="history-list" id="history-list" role="listbox" aria-label="History"></div>
 </div>
 
-<div id="settings-pop" class="float-panel header-pop settings-pop" hidden role="dialog" aria-label="Settings">
+<div id="settings-pop" class="float-panel header-pop settings-pop" hidden role="dialog" aria-label="Settings" data-align="right">
   <div class="opt-list" role="group" aria-label="Options">
     <div class="opt-row">
       <span class="opt-label" id="stay-lines-label">Stay in lines</span>
@@ -322,7 +320,7 @@
       <span class="v" id="vol-v">50</span>
     </div>
   </div>
-  <p class="settings-version" id="settings-version">Version 1.1.3</p>
+  <p class="settings-version" id="settings-version">Version 1.1.4</p>
 </div>
 
 <aside id="color-dock" class="float-panel palette-bar" role="complementary" aria-label="Color bar">

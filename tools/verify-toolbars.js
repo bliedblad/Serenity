@@ -44,9 +44,12 @@ async function layout(page) {
       clipped,
       hamburger: !!document.getElementById('hamburger-btn'),
       sidebar: !!document.getElementById('sidebar'),
-      actions: ['patterns-btn', 'undo-btn', 'redo-btn', 'history-btn', 'clear-btn', 'export-btn', 'save-btn', 'settings-btn'].every((id) => !!document.getElementById(id)),
+      actions: ['file-btn', 'undo-btn', 'redo-btn', 'history-btn', 'clear-btn', 'patterns-btn', 'settings-btn'].every((id) => !!document.getElementById(id)),
       headerOrder: [...document.querySelectorAll('#toolbar .header-actions .act')].map((b) => b.id).join(),
-      patternsIcon: !!document.querySelector('#patterns-btn img[src*="apple-touch-icon"]'),
+      fileLabel: (document.querySelector('#file-btn span') || {}).textContent,
+      fileIcon: !!document.querySelector('#file-btn svg path'),
+      patternsIcon: !!document.querySelector('#patterns-btn svg') && !document.querySelector('#patterns-btn img'),
+      oldMenus: !!document.getElementById('export-btn') || !!document.getElementById('save-btn') || !!document.getElementById('export-pop') || !!document.getElementById('save-pop'),
       stayInSettings: !!document.querySelector('#settings-pop #stay-lines'),
       headerOverflow: (() => {
         const header = document.getElementById('toolbar');
@@ -154,10 +157,12 @@ async function runViewport(browser, name, viewport) {
   assert(zoomHidden, name + ' floating zoom pill is still visible over the canvas');
   assert(!ui.overflowX, name + ' horizontal overflow');
   assert(!ui.clipped, name + ' bottom bar controls clipped');
-  assert(!ui.hamburger && !ui.sidebar, name + ' hamburger or drawer still present');
+  assert(!ui.hamburger && !ui.sidebar, name + ' old hamburger drawer still present');
   assert(ui.actions, name + ' missing header actions');
-  assert(ui.headerOrder === 'patterns-btn,export-btn,save-btn,undo-btn,redo-btn,history-btn,clear-btn,settings-btn', name + ' header order: ' + ui.headerOrder);
-  assert(ui.patternsIcon, name + ' Patterns button missing app icon');
+  assert(ui.headerOrder === 'file-btn,undo-btn,redo-btn,history-btn,clear-btn,patterns-btn,settings-btn', name + ' header order: ' + ui.headerOrder);
+  assert(ui.fileLabel === 'File' && ui.fileIcon, name + ' File hamburger button missing');
+  assert(ui.patternsIcon, name + ' Patterns button missing simple line icon');
+  assert(!ui.oldMenus, name + ' Export or Save menus still present');
   assert(!ui.headerOverflow, name + ' header overflowed');
   assert(ui.stayInSettings, name + ' Stay in lines missing from Settings');
 
@@ -289,43 +294,65 @@ async function runViewport(browser, name, viewport) {
   await page.waitForSelector('#patterns-pop:not([hidden])');
   const patternCount = await page.$$eval('#pat-grid .pbtn', (els) => els.length);
   assert(patternCount === 14, name + ' expected 14 patterns, got ' + patternCount);
+  const patternsUi = await page.evaluate(() => {
+    const pop = document.getElementById('patterns-pop').getBoundingClientRect();
+    const dock = document.getElementById('color-dock').getBoundingClientRect();
+    return {
+      left: pop.left,
+      right: pop.right,
+      top: pop.top,
+      bottom: pop.bottom,
+      fromRight: window.innerWidth - pop.right,
+      inViewport: pop.left >= 8 && pop.right <= window.innerWidth - 8 && pop.top >= 8 && pop.bottom <= dock.top - 4
+    };
+  });
+  assert(patternsUi.fromRight < 24, name + ' Patterns popover is not right-anchored: ' + JSON.stringify(patternsUi));
+  assert(patternsUi.inViewport, name + ' Patterns popover clips the viewport or footer: ' + JSON.stringify(patternsUi));
   await page.screenshot({ path: ART + '/toolbar-' + name + '-patterns.png' });
   await page.$$eval('#pat-grid .pbtn', (els) => els[1].click());
   await sleep(200);
   const floralActive = await page.$eval('#pat-grid .pbtn:nth-child(2)', (el) => el.classList.contains('active'));
   assert(floralActive, name + ' Patterns did not switch to Floral');
 
-  await page.click('#export-btn');
-  await page.waitForSelector('#export-pop:not([hidden])');
-  const exportLabels = await page.$$eval('#export-pop .xbtn', (els) => els.map((el) => el.textContent.trim()));
-  assert(exportLabels.join('|') === 'Save as PNG|Save as SVG|Save Progress|Load Progress|Share Image|Share Link', name + ' export options: ' + exportLabels.join('|'));
-  const exportHasGallery = await page.$('#export-pop #gallery-grid');
-  assert(!exportHasGallery, name + ' Export still contains My Gallery');
-  await page.screenshot({ path: ART + '/toolbar-' + name + '-export.png' });
-  await page.keyboard.press('Escape');
-
   await page.evaluate(() => localStorage.removeItem('stillness-gallery'));
-  await page.click('#save-btn');
-  await page.waitForSelector('#save-pop:not([hidden])');
-  const saveUi = await page.evaluate(() => ({
-    action: document.getElementById('save-gallery') && document.getElementById('save-gallery').textContent.trim(),
-    gallery: !!document.querySelector('#save-pop #gallery-grid'),
-    empty: document.getElementById('gallery-empty') && !document.getElementById('gallery-empty').hidden
-  }));
-  assert(saveUi.action === 'Save to Gallery', name + ' Save popover missing Save to Gallery');
-  assert(saveUi.gallery, name + ' Save popover missing My Gallery');
-  await page.screenshot({ path: ART + '/toolbar-' + name + '-save.png' });
+  await page.click('#file-btn');
+  await page.waitForSelector('#file-pop:not([hidden])');
+  const fileUi = await page.evaluate(() => {
+    const pop = document.getElementById('file-pop');
+    const dock = document.getElementById('color-dock').getBoundingClientRect();
+    const box = pop.getBoundingClientRect();
+    return {
+      labels: [...pop.querySelectorAll('.xbtn')].map((el) => el.textContent.trim()).join('|'),
+      sections: [...pop.querySelectorAll('.st')].map((el) => el.textContent.trim()).join('|'),
+      action: document.getElementById('save-gallery') && document.getElementById('save-gallery').textContent.trim(),
+      gallery: !!document.querySelector('#file-pop #gallery-grid'),
+      empty: document.getElementById('gallery-empty') && !document.getElementById('gallery-empty').hidden,
+      left: box.left,
+      right: box.right,
+      top: box.top,
+      bottom: box.bottom,
+      dockTop: dock.top,
+      inViewport: box.left >= 8 && box.right <= window.innerWidth - 8 && box.top >= 8 && box.bottom <= dock.top - 4
+    };
+  });
+  assert(fileUi.labels === 'Save to Gallery|Save as PNG|Save as SVG|Share Image|Share Link|Save Progress|Load Progress', name + ' File options: ' + fileUi.labels);
+  assert(fileUi.sections === 'Gallery|My Gallery|Export & Share|Progress', name + ' File sections: ' + fileUi.sections);
+  assert(fileUi.action === 'Save to Gallery', name + ' File popover missing Save to Gallery');
+  assert(fileUi.gallery, name + ' File popover missing My Gallery');
+  assert(fileUi.left < 40, name + ' File popover is not left-anchored: ' + JSON.stringify(fileUi));
+  assert(fileUi.inViewport, name + ' File popover clips the viewport or footer: ' + JSON.stringify(fileUi));
+  await page.screenshot({ path: ART + '/toolbar-' + name + '-file.png' });
   await page.click('#save-gallery');
   await sleep(200);
   const galleryCount = await page.evaluate(() => JSON.parse(localStorage.getItem('stillness-gallery') || '[]').length);
   assert(galleryCount >= 1, name + ' Save to Gallery did not store a gallery item');
-  const thumbs = await page.$$eval('#save-pop #gallery-grid .gallery-item', (els) => els.length);
+  const thumbs = await page.$$eval('#file-pop #gallery-grid .gallery-item', (els) => els.length);
   assert(thumbs >= 1, name + ' saved gallery item is not visible');
-  await page.click('#save-pop .gallery-thumb');
+  await page.click('#file-pop .gallery-thumb');
   await sleep(150);
-  await page.click('#save-btn');
-  await page.waitForSelector('#save-pop:not([hidden])');
-  await page.click('#save-pop .gallery-del');
+  await page.click('#file-btn');
+  await page.waitForSelector('#file-pop:not([hidden])');
+  await page.click('#file-pop .gallery-del');
   await sleep(80);
   const afterDelete = await page.evaluate(() => JSON.parse(localStorage.getItem('stillness-gallery') || '[]').length);
   assert(afterDelete === 0, name + ' gallery delete failed');
