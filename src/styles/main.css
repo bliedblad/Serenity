@@ -48,7 +48,7 @@ body{
 .sep{width:1px;height:22px;background:var(--line);margin:0 4px}
 .zoom-flyout{
   position:absolute;z-index:27;
-  bottom:109px;
+  bottom:125px;
   display:flex;align-items:center;gap:1px;padding:6px;
   background:#f6f3ec;
   opacity:1;
@@ -181,7 +181,7 @@ body{
   outline:2px solid var(--accent);outline-offset:2px
 }
 #toast{
-  position:fixed;bottom:65px;left:50%;transform:translateX(-50%) translateY(50px);
+  position:fixed;bottom:81px;left:50%;transform:translateX(-50%) translateY(50px);
   background:var(--accent);color:#f7f1e6;padding:8px 16px;border-radius:999px;font-size:13px;
   opacity:0;transition:all .25s;pointer-events:none;z-index:40;
   display:flex;align-items:center;gap:10px

@@ -162,6 +162,7 @@ async function runViewport(browser, name, viewport) {
   assert(footer.leftGap >= 8 && footer.rightGap >= 8, name + ' footer controls sit too close to the screen edges: ' + JSON.stringify(footer));
   assert(Math.abs(footer.toolCenterY - footer.dockCenterY) < 6, name + ' tool button is not vertically centered');
   assert(Math.abs(footer.themeCenterY - footer.dockCenterY) < 6, name + ' Theme icon is not vertically centered');
+  assert(Math.abs(footer.dockHeight - 71) < 1.5, name + ' footer height is not 71px: ' + footer.dockHeight);
   const zoomHidden = await page.$eval('#zoom-control', (el) => el.hidden);
   assert(zoomHidden, name + ' floating zoom pill is still visible over the canvas');
   assert(!ui.overflowX, name + ' horizontal overflow');
