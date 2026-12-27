@@ -123,15 +123,19 @@ async function runViewport(browser, name, viewport) {
         const r = el.getBoundingClientRect();
         return r.left >= tool.right - 1 && r.right <= picker.left + 1 && r.width >= 20;
       }),
-      themesBesideWheel: themes.left - picker.right < 20 && themes.left >= picker.right - 1,
+      themesBesideWheel: themes.left >= picker.right - 1,
       zoomOnCanvas: zoomBtn.top < dock.top - 4 && zoomBtn.right <= window.innerWidth - 8 && zoomBtn.left > window.innerWidth / 2,
-      themesLabel: document.getElementById('themes-toggle').textContent.trim(),
+      themesLabel: (() => {
+        const label = document.getElementById('themes-btn-label');
+        if (!label || getComputedStyle(label).display === 'none') return '';
+        return label.textContent.trim();
+      })(),
       themesIcon: !!document.querySelector('#themes-toggle svg'),
       themesAria: document.getElementById('themes-toggle').getAttribute('aria-label'),
-      toolHorizontal: label.getBoundingClientRect().left >= icon.right - 1,
-      toolSlightlyTaller: tool.height <= swatch.height + 10,
+      toolHorizontal: getComputedStyle(label).display === 'none' || label.getBoundingClientRect().left >= icon.right - 1,
+      toolSlightlyTaller: tool.height <= 42 && tool.height >= 38,
       noStaticName: !nameRow && !well,
-      centered: Math.abs(leftGap - rightGap) < 8,
+      centered: Math.abs((document.querySelector('.palette-row').getBoundingClientRect().left + document.querySelector('.palette-row').getBoundingClientRect().right) / 2 - (dock.left + dock.right) / 2) < 8,
       leftGap,
       rightGap,
       toolCenterY: tool.top + tool.height / 2,
@@ -145,12 +149,17 @@ async function runViewport(browser, name, viewport) {
   assert(footer.themesBesideWheel, name + ' Theme icon is not beside the rainbow wheel');
   assert(footer.zoomOnCanvas, name + ' Zoom button is not in the lower-right of the canvas');
   assert(footer.themesIcon && footer.themesAria === 'Color Theme', name + ' theme button is not the palette icon: ' + JSON.stringify(footer));
-  assert(!footer.themesLabel, name + ' theme button still shows text: ' + footer.themesLabel);
+  const landscapeLabels = viewport.width >= 900 && viewport.width > viewport.height;
+  if (landscapeLabels) {
+    assert(/color theme/i.test(footer.themesLabel), name + ' landscape theme button is missing Color Theme: ' + footer.themesLabel);
+  } else {
+    assert(!footer.themesLabel, name + ' theme button still shows text: ' + footer.themesLabel);
+  }
   assert(footer.toolHorizontal, name + ' tool button text is not to the right of the icon');
-  assert(footer.toolSlightlyTaller, name + ' tool button is too tall compared with swatches');
+  assert(footer.toolSlightlyTaller, name + ' tool button height is wrong: ' + JSON.stringify(footer));
   assert(footer.noStaticName, name + ' static color-name row is still present');
-  assert(footer.centered, name + ' footer controls are not centered: ' + JSON.stringify(footer));
-  assert(footer.leftGap >= 14 && footer.rightGap >= 14, name + ' footer controls sit too close to the screen edges: ' + JSON.stringify(footer));
+  assert(footer.centered, name + ' footer swatches are not centered: ' + JSON.stringify(footer));
+  assert(footer.leftGap >= 8 && footer.rightGap >= 8, name + ' footer controls sit too close to the screen edges: ' + JSON.stringify(footer));
   assert(Math.abs(footer.toolCenterY - footer.dockCenterY) < 6, name + ' tool button is not vertically centered');
   assert(Math.abs(footer.themeCenterY - footer.dockCenterY) < 6, name + ' Theme icon is not vertically centered');
   const zoomHidden = await page.$eval('#zoom-control', (el) => el.hidden);

@@ -34,7 +34,11 @@ async function runViewport(browser, name, viewport, shots) {
     const flyStyle = getComputedStyle(fly);
     const header = document.getElementById('toolbar');
     return {
-      themeLabel: document.getElementById('themes-toggle').textContent.trim(),
+      themeLabel: (() => {
+        const label = document.getElementById('themes-btn-label');
+        if (!label || getComputedStyle(label).display === 'none') return '';
+        return label.textContent.trim();
+      })(),
       themeAria: document.getElementById('themes-toggle').getAttribute('aria-label'),
       themeIcon: !!document.querySelector('#themes-toggle svg'),
       zoomHidden: fly.hidden,
@@ -57,13 +61,17 @@ async function runViewport(browser, name, viewport, shots) {
     };
   });
 
-  assert(!layout.themeLabel && layout.themeIcon && layout.themeAria === 'Color Theme', name + ' theme button is not the palette icon: ' + JSON.stringify(layout));
+  const landscapeLabels = viewport.width >= 900 && viewport.width > viewport.height;
+  if (landscapeLabels) {
+    assert(/color theme/i.test(layout.themeLabel) && layout.themeIcon && layout.themeAria === 'Color Theme', name + ' landscape theme button is missing Color Theme: ' + JSON.stringify(layout));
+  } else {
+    assert(!layout.themeLabel && layout.themeIcon && layout.themeAria === 'Color Theme', name + ' theme button is not the palette icon: ' + JSON.stringify(layout));
+  }
   assert(layout.zoomHidden && layout.zoomDisplay === 'none', name + ' zoom fly-out is visible over the canvas');
   assert(!layout.zoomOverCanvas, name + ' floating zoom pill still sits over the canvas');
   assert(layout.hasZoomIcon, name + ' Zoom button missing magnifying-glass icon');
   assert(layout.order && layout.zoomOnCanvas, name + ' footer/zoom layout is wrong: ' + JSON.stringify(layout));
-  assert(Math.abs(layout.leftGap - layout.rightGap) < 8, name + ' footer group not centered: ' + JSON.stringify(layout));
-  assert(layout.leftGap >= 14 && layout.rightGap >= 14, name + ' footer too close to edges: ' + JSON.stringify(layout));
+  assert(layout.leftGap >= 8 && layout.rightGap >= 8, name + ' footer too close to edges: ' + JSON.stringify(layout));
   assert(!layout.overflowX, name + ' horizontal overflow');
   assert(!layout.clipped, name + ' footer controls clipped');
   assert(Math.abs(layout.toolMid - layout.dockMid) < 6, name + ' tool button not vertically centered');

@@ -7,6 +7,10 @@
   .tb{min-height:44px;padding:8px 9px;font-size:12px}
 }
 @media(max-width:900px){
-  .zoom-flyout{bottom:calc(62px + env(safe-area-inset-bottom))}
-  .zoom-fab{bottom:calc(70px + env(safe-area-inset-bottom))}
+  .zoom-flyout{bottom:calc(67px + env(safe-area-inset-bottom))}
+  .zoom-fab{bottom:calc(71px + env(safe-area-inset-bottom))}
+}
+@media(max-width:640px){
+  .zoom-flyout{bottom:calc(61px + env(safe-area-inset-bottom))}
+  .zoom-fab{bottom:calc(65px + env(safe-area-inset-bottom))}
 }

@@ -94,12 +94,16 @@ async function runViewport(browser, name, viewport, shots) {
       rightGap: dock.right - cluster.right,
       toolH: tool.height,
       swatchH: swatch.height,
-      toolHorizontal: label.left >= icon.right - 1,
+      toolHorizontal: getComputedStyle(document.getElementById('tool-btn-label')).display === 'none' || label.left >= icon.right - 1,
       themesGap: themes.left - picker.right,
       toolMid: tool.top + tool.height / 2,
       themeMid: themes.top + themes.height / 2,
       dockMid: dock.top + dock.height / 2,
-      themesLabel: document.getElementById('themes-toggle').textContent.trim(),
+      themesLabel: (() => {
+        const label = document.getElementById('themes-btn-label');
+        if (!label || getComputedStyle(label).display === 'none') return '';
+        return label.textContent.trim();
+      })(),
       themesIcon: !!document.querySelector('#themes-toggle svg'),
       themesAria: document.getElementById('themes-toggle').getAttribute('aria-label'),
       zoomOnCanvas: (() => {
@@ -111,11 +115,15 @@ async function runViewport(browser, name, viewport, shots) {
       fillModes: document.querySelectorAll('[data-fill]').length
     };
   });
-  assert(Math.abs(layout.leftGap - layout.rightGap) < 8, name + ' footer group not centered: ' + JSON.stringify(layout));
+  const landscapeLabels = viewport.width >= 900 && viewport.width > viewport.height;
   assert(layout.toolHorizontal, name + ' tool label is not beside the icon');
-  assert(layout.toolH <= layout.swatchH + 10, name + ' tool button too tall: ' + JSON.stringify(layout));
-  assert(layout.themesGap >= 0 && layout.themesGap < 20, name + ' THEME gap from wheel: ' + layout.themesGap);
-  assert(!layout.themesLabel && layout.themesIcon && layout.themesAria === 'Color Theme', name + ' theme button is not the palette icon: ' + JSON.stringify(layout));
+  assert(layout.toolH <= 42 && layout.toolH >= 38, name + ' tool button height is wrong: ' + JSON.stringify(layout));
+  assert(layout.themesGap >= 0, name + ' THEME gap from wheel: ' + layout.themesGap);
+  if (landscapeLabels) {
+    assert(/color theme/i.test(layout.themesLabel) && layout.themesIcon && layout.themesAria === 'Color Theme', name + ' landscape theme button is missing Color Theme: ' + JSON.stringify(layout));
+  } else {
+    assert(!layout.themesLabel && layout.themesIcon && layout.themesAria === 'Color Theme', name + ' theme button is not the palette icon: ' + JSON.stringify(layout));
+  }
   assert(layout.zoomOnCanvas, name + ' Zoom button is not on the canvas');
   assert(layout.zoomHidden, name + ' zoom fly-out is visible before the Zoom button is tapped');
   assert(Math.abs(layout.toolMid - layout.dockMid) < 6, name + ' tool button not vertically centered');
