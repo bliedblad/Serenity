@@ -323,7 +323,7 @@ async function runViewport(browser, name, viewport) {
     const box = pop.getBoundingClientRect();
     return {
       labels: [...pop.querySelectorAll('.file-primary, .file-import')].map((el) => el.textContent.trim()).join('|'),
-      sections: [...pop.querySelectorAll('.file-field > span')].map((el) => el.textContent.trim()).join('|'),
+      sections: [...pop.querySelectorAll('.file-field > span:not(.sub)')].map((el) => el.textContent.trim()).join('|'),
       formats: [...pop.querySelectorAll('.seg [data-format]')].map((el) => el.textContent.trim()).join('|'),
       action: document.getElementById('save-gallery') && document.getElementById('save-gallery').textContent.trim(),
       gallery: !!document.querySelector('#file-pop #gallery-grid'),

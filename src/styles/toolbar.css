@@ -72,10 +72,13 @@
 }
 .file-pop [hidden]{display:none !important}
 .file-field{display:flex;flex-direction:column;gap:5px}
-.file-field > span{
+.file-field > span:not(.sub){
   font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-soft)
 }
-.file-pop .export-image{gap:10px}
+.file-pop .export-image{gap:8px}
+.file-pop .export-image > .sub{
+  margin-top:-4px;font-size:10px;color:var(--ink-soft);line-height:1.4
+}
 .file-pop .seg{
   display:flex;gap:2px;padding:2px;border-radius:9px;
   background:rgba(44,42,40,.06)
