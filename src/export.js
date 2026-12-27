@@ -6,18 +6,126 @@ import { toast, renderGallery } from './ui.js';
 import { updUndoUI } from './undo.js';
 
 var GALLERY_KEY = 'stillness-gallery';
-var MAX_GALLERY = 12;
+var GALLERY_DB = 'serenity-gallery';
+var GALLERY_STORE = 'items';
+var MAX_GALLERY = 50;
+var galleryReady = null;
+
+function openGalleryDb() {
+  return new Promise(function (resolve, reject) {
+    if (typeof indexedDB === 'undefined') {
+      reject(new Error('Gallery storage is unavailable'));
+      return;
+    }
+    var req = indexedDB.open(GALLERY_DB, 1);
+    req.onupgradeneeded = function () {
+      var db = req.result;
+      if (!db.objectStoreNames.contains(GALLERY_STORE)) {
+        db.createObjectStore(GALLERY_STORE, { keyPath: 'id' });
+      }
+    };
+    req.onsuccess = function () { resolve(req.result); };
+    req.onerror = function () { reject(req.error || new Error('Could not open the gallery')); };
+  });
+}
+
+function idbReq(req) {
+  return new Promise(function (resolve, reject) {
+    req.onsuccess = function () { resolve(req.result); };
+    req.onerror = function () { reject(req.error || new Error('Gallery request failed')); };
+  });
+}
+
+function withGalleryStore(mode, fn) {
+  return openGalleryDb().then(function (db) {
+    return new Promise(function (resolve, reject) {
+      var tx = db.transaction(GALLERY_STORE, mode);
+      var store = tx.objectStore(GALLERY_STORE);
+      var result;
+      try {
+        result = fn(store);
+      } catch (err) {
+        try { tx.abort(); } catch (e) {}
+        db.close();
+        reject(err);
+        return;
+      }
+      if (result && typeof result.then === 'function') {
+        result.then(function (value) { result = value; }).catch(function (err) {
+          try { tx.abort(); } catch (e) {}
+          reject(err);
+        });
+      }
+      tx.oncomplete = function () {
+        db.close();
+        resolve(result);
+      };
+      tx.onerror = function () {
+        db.close();
+        reject(tx.error || new Error('Gallery transaction failed'));
+      };
+      tx.onabort = function () {
+        db.close();
+        reject(tx.error || new Error('Gallery transaction aborted'));
+      };
+    });
+  });
+}
+
+function normalizeGalleryItem(item) {
+  if (!item || !item.id) return null;
+  return {
+    id: String(item.id),
+    thumbnail: item.thumbnail || '',
+    projectJSON: item.projectJSON || '',
+    patternIndex: item.patternIndex || 0,
+    date: item.date || new Date().toISOString()
+  };
+}
+
+function migrateLegacyGallery() {
+  var raw = null;
+  try { raw = localStorage.getItem(GALLERY_KEY); } catch (e) { raw = null; }
+  if (raw == null) return Promise.resolve();
+  var items = [];
+  try { items = JSON.parse(raw) || []; } catch (e) { items = []; }
+  if (!Array.isArray(items) || !items.length) {
+    try { localStorage.removeItem(GALLERY_KEY); } catch (e) {}
+    return Promise.resolve();
+  }
+  return withGalleryStore('readwrite', function (store) {
+    items.forEach(function (item) {
+      var entry = normalizeGalleryItem(item);
+      if (entry) store.put(entry);
+    });
+  }).then(function () {
+    try { localStorage.removeItem(GALLERY_KEY); } catch (e) {}
+  });
+}
+
+function ensureGallery() {
+  if (!galleryReady) {
+    galleryReady = migrateLegacyGallery().catch(function (err) {
+      galleryReady = null;
+      throw err;
+    });
+  }
+  return galleryReady;
+}
 
 export function getGalleryItems() {
-  try { return JSON.parse(localStorage.getItem(GALLERY_KEY)) || []; }
-  catch (e) { return []; }
+  return ensureGallery().then(function () {
+    return withGalleryStore('readonly', function (store) {
+      return idbReq(store.getAll());
+    });
+  }).then(function (items) {
+    return (items || []).slice().sort(function (a, b) {
+      return String(b.date || '').localeCompare(String(a.date || ''));
+    });
+  });
 }
 
-function setGalleryItems(items) {
-  localStorage.setItem(GALLERY_KEY, JSON.stringify(items));
-}
-
-export function saveToGallery(cvs) {
+function captureGalleryThumb(cvs) {
   var tmp = document.createElement('canvas');
   tmp.width = 150; tmp.height = 150;
   var ctx = tmp.getContext('2d');
@@ -33,44 +141,84 @@ export function saveToGallery(cvs) {
   paper.view.zoom = oldZoom;
   paper.view.center = oldCenter;
   paper.view.update();
-  var items = getGalleryItems();
+  return tmp.toDataURL('image/png');
+}
+
+export function saveToGallery(cvs) {
+  var thumbnail;
+  try {
+    thumbnail = captureGalleryThumb(cvs);
+  } catch (e) {
+    toast('Could not save to gallery');
+    return Promise.resolve();
+  }
   var entry = {
     id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-    thumbnail: tmp.toDataURL('image/png'),
+    thumbnail: thumbnail,
     projectJSON: paper.project.exportJSON(),
     patternIndex: S.pat,
     date: new Date().toISOString()
   };
-  items.push(entry);
-  if (items.length > MAX_GALLERY) items = items.slice(items.length - MAX_GALLERY);
-  setGalleryItems(items);
-  toast('Saved to gallery', {
-    label: 'View Gallery',
-    onClick: function () {
-      document.dispatchEvent(new CustomEvent('stillness-open-gallery'));
-    }
+  return getGalleryItems().then(function (items) {
+    return withGalleryStore('readwrite', function (store) {
+      store.put(entry);
+      if (items.length >= MAX_GALLERY) {
+        items.slice(MAX_GALLERY - 1).forEach(function (old) {
+          if (old && old.id) store.delete(old.id);
+        });
+      }
+    });
+  }).then(function () {
+    return renderGallery();
+  }).then(function () {
+    toast('Saved to gallery', {
+      label: 'View Gallery',
+      onClick: function () {
+        document.dispatchEvent(new CustomEvent('stillness-open-gallery'));
+      }
+    });
+  }).catch(function () {
+    toast('Could not save to gallery');
   });
 }
 
+function restoreProject(projectJSON, patternIndex) {
+  paper.project.clear();
+  paper.project.importJSON(projectJSON);
+  restoreLayers();
+  S.pat = patternIndex || 0;
+  document.querySelectorAll('.pbtn').forEach(function (b, i) { b.classList.toggle('active', i === S.pat); });
+  zoomToFit();
+  updUndoUI();
+}
+
 export function loadFromGallery(id) {
-  var items = getGalleryItems();
-  var item = items.find(function (x) { return x.id === id; });
-  if (!item) { toast('Gallery item not found'); return; }
-  try {
-    paper.project.clear();
-    paper.project.importJSON(item.projectJSON);
-    restoreLayers();
-    S.pat = item.patternIndex || 0;
-    document.querySelectorAll('.pbtn').forEach(function (b, i) { b.classList.toggle('active', i === S.pat); });
-    zoomToFit();
-    updUndoUI();
-    toast('Loaded from gallery!');
-  } catch (e) { toast('Load failed'); }
+  return getGalleryItems().then(function (items) {
+    var item = items.find(function (x) { return x.id === id; });
+    if (!item) {
+      toast('Gallery item not found');
+      return;
+    }
+    try {
+      restoreProject(item.projectJSON, item.patternIndex);
+      toast('Loaded from gallery!');
+    } catch (e) {
+      toast('Could not load that gallery artwork');
+    }
+  }).catch(function () {
+    toast('Could not load that gallery artwork');
+  });
 }
 
 export function deleteFromGallery(id) {
-  var items = getGalleryItems().filter(function (x) { return x.id !== id; });
-  setGalleryItems(items);
+  return ensureGallery().then(function () {
+    return withGalleryStore('readwrite', function (store) {
+      store.delete(id);
+    });
+  }).catch(function () {
+    toast('Could not delete that gallery artwork');
+    throw new Error('Could not delete that gallery artwork');
+  });
 }
 
 export function savePng(cvs) {
@@ -132,28 +280,79 @@ export function setupExport(cvs) {
 
   document.getElementById('x-save').onclick = function () {
     try {
-      var json = paper.project.exportJSON();
-      localStorage.setItem('stillness-save', json);
-      localStorage.setItem('stillness-pat', S.pat);
-      toast('Progress saved!');
-    } catch (e) { toast('Save failed'); }
+      saveProjectFile();
+    } catch (e) { toast('Could not save the project'); }
   };
 
+  var fileInput = document.getElementById('project-file');
   document.getElementById('x-load').onclick = function () {
-    try {
-      var json = localStorage.getItem('stillness-save');
-      if (!json) { toast('No saved progress'); return; }
-      paper.project.clear();
-      paper.project.importJSON(json);
-      restoreLayers();
-      S.pat = +(localStorage.getItem('stillness-pat') || 0);
-      document.querySelectorAll('.pbtn').forEach(function (b, i) { b.classList.toggle('active', i === S.pat); });
-      zoomToFit();
-      updUndoUI();
-      toast('Progress loaded!');
-    } catch (e) { toast('Load failed'); }
+    if (fileInput) fileInput.click();
+    else toast('Could not open the project picker');
   };
+  if (fileInput) {
+    fileInput.onchange = function () {
+      var file = fileInput.files && fileInput.files[0];
+      fileInput.value = '';
+      if (file) openProjectFile(file);
+    };
+  }
 
+}
+
+function stampName() {
+  var d = new Date();
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  return 'serenity-' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '-' + pad(d.getHours()) + pad(d.getMinutes()) + pad(d.getSeconds()) + '.ser';
+}
+
+function saveProjectFile() {
+  var payload = {
+    format: 'serenity-project',
+    version: 1,
+    patternIndex: S.pat,
+    savedAt: new Date().toISOString(),
+    projectJSON: paper.project.exportJSON()
+  };
+  var blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
+  var a = document.createElement('a');
+  a.download = stampName();
+  a.href = URL.createObjectURL(blob);
+  a.click();
+  setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+  toast('Project saved!');
+}
+
+function parseProjectPayload(text) {
+  var data = JSON.parse(text);
+  if (data && data.format === 'serenity-project') {
+    if (data.version && data.version !== 1) throw new Error('Unsupported project version');
+    if (!data.projectJSON) throw new Error('Project file is missing artwork');
+    return {
+      projectJSON: typeof data.projectJSON === 'string' ? data.projectJSON : JSON.stringify(data.projectJSON),
+      patternIndex: data.patternIndex || 0
+    };
+  }
+  if (Array.isArray(data) || (data && typeof data === 'object')) {
+    return { projectJSON: text, patternIndex: S.pat };
+  }
+  throw new Error('Not a Serenity project');
+}
+
+function openProjectFile(file) {
+  var reader = new FileReader();
+  reader.onload = function () {
+    try {
+      var parsed = parseProjectPayload(String(reader.result || ''));
+      restoreProject(parsed.projectJSON, parsed.patternIndex);
+      toast('Project loaded!');
+    } catch (e) {
+      toast('Could not open that project file');
+    }
+  };
+  reader.onerror = function () {
+    toast('Could not read that project file');
+  };
+  reader.readAsText(file);
 }
 
 function renderToBlob(cvs) {

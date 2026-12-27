@@ -847,22 +847,37 @@ export function setupUI() {
   renderGallery();
 }
 
+var galleryRenderSeq = 0;
+
 export function renderGallery() {
   var grid = document.getElementById('gallery-grid');
-  grid.innerHTML = '';
-  getGalleryItems().forEach(function (item) {
-    var wrap = document.createElement('div'); wrap.className = 'gallery-item';
-    var img = document.createElement('img'); img.className = 'gallery-thumb';
-    img.src = item.thumbnail; img.title = new Date(item.date).toLocaleDateString();
-    img.onclick = function () { loadFromGallery(item.id); closeChrome(); };
-    var del = document.createElement('button'); del.className = 'gallery-del';
-    del.textContent = '\u00d7';
-    del.onclick = function (e) { e.stopPropagation(); deleteFromGallery(item.id); renderGallery(); };
-    wrap.appendChild(img); wrap.appendChild(del);
-    grid.appendChild(wrap);
+  if (!grid) return Promise.resolve();
+  var seq = ++galleryRenderSeq;
+  return getGalleryItems().then(function (items) {
+    if (seq !== galleryRenderSeq) return;
+    grid.innerHTML = '';
+    items.forEach(function (item) {
+      var wrap = document.createElement('div'); wrap.className = 'gallery-item';
+      var img = document.createElement('img'); img.className = 'gallery-thumb';
+      img.src = item.thumbnail; img.title = new Date(item.date).toLocaleDateString();
+      img.onclick = function () {
+        loadFromGallery(item.id).then(function () { closeChrome(); });
+      };
+      var del = document.createElement('button'); del.className = 'gallery-del';
+      del.textContent = '\u00d7';
+      del.onclick = function (e) {
+        e.stopPropagation();
+        deleteFromGallery(item.id).then(function () { return renderGallery(); }).catch(function () {});
+      };
+      wrap.appendChild(img); wrap.appendChild(del);
+      grid.appendChild(wrap);
+    });
+    var empty = document.getElementById('gallery-empty');
+    if (empty) empty.hidden = grid.children.length > 0;
+  }).catch(function () {
+    if (seq !== galleryRenderSeq) return;
+    toast('Could not load the gallery');
   });
-  var empty = document.getElementById('gallery-empty');
-  if (empty) empty.hidden = grid.children.length > 0;
 }
 
 export { rememberColor };
