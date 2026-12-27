@@ -322,11 +322,14 @@ async function runViewport(browser, name, viewport) {
     const dock = document.getElementById('color-dock').getBoundingClientRect();
     const box = pop.getBoundingClientRect();
     return {
-      labels: [...pop.querySelectorAll('.xbtn')].map((el) => el.textContent.trim()).join('|'),
-      sections: [...pop.querySelectorAll('.st')].map((el) => el.textContent.trim()).join('|'),
+      labels: [...pop.querySelectorAll('.file-primary, .file-import')].map((el) => el.textContent.trim()).join('|'),
+      sections: [...pop.querySelectorAll('.file-field > span')].map((el) => el.textContent.trim()).join('|'),
+      formats: [...pop.querySelectorAll('.seg [data-format]')].map((el) => el.textContent.trim()).join('|'),
       action: document.getElementById('save-gallery') && document.getElementById('save-gallery').textContent.trim(),
       gallery: !!document.querySelector('#file-pop #gallery-grid'),
       empty: document.getElementById('gallery-empty') && !document.getElementById('gallery-empty').hidden,
+      png: !!document.getElementById('x-png'),
+      svg: !!document.getElementById('x-svg'),
       left: box.left,
       right: box.right,
       top: box.top,
@@ -335,8 +338,10 @@ async function runViewport(browser, name, viewport) {
       inViewport: box.left >= 8 && box.right <= window.innerWidth - 8 && box.top >= 8 && box.bottom <= dock.top - 4
     };
   });
-  assert(fileUi.labels === 'Save to Gallery|Save as PNG|Save as SVG|Share Image|Share Link|Save Progress|Load Progress', name + ' File options: ' + fileUi.labels);
-  assert(fileUi.sections === 'Gallery|My Gallery|Export & Share|Progress', name + ' File sections: ' + fileUi.sections);
+  assert(fileUi.labels === 'Download|Share Image|Share Link|Save project|Open project…|Save to Gallery', name + ' File options: ' + fileUi.labels);
+  assert(fileUi.sections === 'Export image|Format|Project|My Gallery', name + ' File sections: ' + fileUi.sections);
+  assert(fileUi.formats === 'PNG|SVG', name + ' File format toggle: ' + fileUi.formats);
+  assert(fileUi.png && fileUi.svg, name + ' File popover missing PNG/SVG download handlers');
   assert(fileUi.action === 'Save to Gallery', name + ' File popover missing Save to Gallery');
   assert(fileUi.gallery, name + ' File popover missing My Gallery');
   assert(fileUi.left < 40, name + ' File popover is not left-anchored: ' + JSON.stringify(fileUi));

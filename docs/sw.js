@@ -1,13 +1,13 @@
 /* Serenity service worker: atomic versioned offline cache. Generated at build time. */
-const VERSION = "6d643773098e03a1";
+const VERSION = "ce6837afc1344bde";
 const CACHE = 'stillness-app-' + VERSION;
 const PRECACHE = [
   "./",
   "./index.html",
   "./.nojekyll",
   "./apple-touch-icon.png",
-  "./assets/index-CFU-Xzvb.css",
-  "./assets/index-Zw95Bssa.js",
+  "./assets/index-Cl-0vEgE.css",
+  "./assets/index-DOiOAjA_.js",
   "./favicon.svg",
   "./fonts/OFL-Fraunces.txt",
   "./fonts/OFL-NunitoSans.txt",

@@ -63,15 +63,63 @@
   display:flex;flex-direction:column;gap:10px
 }
 .file-pop{
-  width:min(280px, calc(100vw - 24px));
+  width:min(300px, calc(100vw - 24px));
   max-height:calc(100vh - 156px);
   overflow:auto;
   overscroll-behavior:contain;
-  padding:12px 14px 14px
+  padding:12px 14px 12px;
+  display:flex;flex-direction:column;gap:10px
 }
-.file-section + .file-section{margin-top:4px}
-.file-pop .st{margin-top:10px}
-.file-pop .file-section:first-of-type .st:first-child{margin-top:8px}
+.file-pop [hidden]{display:none !important}
+.file-field{display:flex;flex-direction:column;gap:5px}
+.file-field > span{
+  font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-soft)
+}
+.file-pop .export-image{gap:10px}
+.file-pop .seg{
+  display:flex;gap:2px;padding:2px;border-radius:9px;
+  background:rgba(44,42,40,.06)
+}
+.file-pop .seg button{
+  flex:1;font-family:inherit;cursor:pointer;border:0;background:transparent;
+  padding:5px 4px;border-radius:7px;color:var(--ink-soft);
+  font-size:9px;letter-spacing:.12em;text-transform:uppercase
+}
+.file-pop .seg button.on{
+  background:rgba(255,255,255,.85);color:var(--ink);
+  box-shadow:0 1px 2px rgba(0,0,0,.06)
+}
+.file-pop .export-buttons,.file-pop .project-buttons{
+  display:flex;gap:6px;align-items:center;flex-wrap:wrap
+}
+.file-pop .file-primary,.file-pop .file-import{
+  font-family:inherit;cursor:pointer;border:0;
+  display:inline-flex;flex-direction:row;align-items:center;justify-content:center;gap:6px;
+  min-height:32px;padding:8px 10px;border-radius:10px
+}
+.file-pop .file-primary{
+  flex:1 1 auto;background:rgba(44,42,40,.82);color:#f7f1e6;
+  font-size:9px;letter-spacing:.14em;text-transform:uppercase
+}
+.file-pop .file-primary:hover{background:rgba(44,42,40,.92);color:#fff}
+.file-pop .file-import{
+  flex:1 1 auto;background:transparent;color:var(--ink-soft);
+  border:1px dashed rgba(44,42,40,.28)
+}
+.file-pop .file-import span{
+  font-size:9px;letter-spacing:.14em;text-transform:uppercase
+}
+.file-pop .file-import:hover{color:var(--ink);background:rgba(44,42,40,.06)}
+.file-pop .file-primary:focus-visible,.file-pop .file-import:focus-visible,.file-pop .seg button:focus-visible{
+  outline:2px solid var(--accent);outline-offset:2px
+}
+.file-pop .project,.file-pop .gallery-section{
+  border-top:1px solid rgba(44,42,40,.08);padding-top:10px
+}
+.file-pop .file-note{
+  margin:0;font-size:10px;line-height:1.35;color:rgba(44,42,40,.45)
+}
+.file-pop #save-gallery{width:100%}
 .gallery-empty{
   font-size:12px;color:var(--ink-soft);line-height:1.4;margin:6px 2px 0
 }

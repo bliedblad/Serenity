@@ -269,24 +269,45 @@
     <span>File</span>
     <span class="sub">Save, export, or share this coloring.</span>
   </div>
-  <div class="file-section">
-    <div class="st">Gallery</div>
-    <button class="xbtn" id="save-gallery">Save to Gallery</button>
-    <div class="st">My Gallery</div>
+  <div class="file-field export-image">
+    <span>Export image</span>
+    <div class="file-field">
+      <span>Format</span>
+      <div class="seg" role="radiogroup" aria-label="Format">
+        <button type="button" role="radio" class="on" id="fmt-png" data-format="png" aria-checked="true">PNG</button>
+        <button type="button" role="radio" id="fmt-svg" data-format="svg" aria-checked="false">SVG</button>
+      </div>
+    </div>
+    <div class="export-buttons">
+      <button type="button" class="file-primary" id="x-download">Download</button>
+      <button type="button" class="file-import" id="x-share-img">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4 M8.5 7.5 12 4l3.5 3.5 M6 12v7.5h12V12"/></svg>
+        <span>Share Image</span>
+      </button>
+      <button type="button" class="file-import" id="x-share-url">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.07 0l1.41-1.41a5 5 0 0 0-7.07-7.07L10 5.93 M14 11a5 5 0 0 0-7.07 0L5.5 12.43a5 5 0 0 0 7.07 7.07L14 18.07"/></svg>
+        <span>Share Link</span>
+      </button>
+    </div>
+    <button type="button" id="x-png" hidden>Save as PNG</button>
+    <button type="button" id="x-svg" hidden>Save as SVG</button>
+  </div>
+  <div class="file-field project">
+    <span>Project</span>
+    <div class="project-buttons">
+      <button type="button" class="file-primary" id="x-save">Save project</button>
+      <button type="button" class="file-import" id="x-load">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 6.5h6l2 2.5h9v10h-17Z"/></svg>
+        <span>Open project…</span>
+      </button>
+    </div>
+    <p class="file-note">A project file keeps your pattern and coloring so you can carry on later.</p>
+  </div>
+  <div class="file-field gallery-section">
+    <span>My Gallery</span>
+    <button type="button" class="file-primary" id="save-gallery">Save to Gallery</button>
     <div id="gallery-grid"></div>
     <p class="gallery-empty" id="gallery-empty">Saved pages appear here after you tap Save to Gallery.</p>
-  </div>
-  <div class="file-section">
-    <div class="st">Export &amp; Share</div>
-    <button class="xbtn" id="x-png">Save as PNG</button>
-    <button class="xbtn sec" id="x-svg">Save as SVG</button>
-    <button class="xbtn sec" id="x-share-img">Share Image</button>
-    <button class="xbtn sec" id="x-share-url">Share Link</button>
-  </div>
-  <div class="file-section">
-    <div class="st">Progress</div>
-    <button class="xbtn sec" id="x-save">Save Progress</button>
-    <button class="xbtn sec" id="x-load">Load Progress</button>
   </div>
 </div>
 
