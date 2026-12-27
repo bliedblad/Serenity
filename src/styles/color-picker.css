@@ -43,7 +43,7 @@
   aspect-ratio:1 / 1;
   border-radius:50%;
   box-sizing:border-box;
-  background:conic-gradient(from 30deg,#e0301e,#f6d409,#4f7d2a,#0e5a9c,#4b2c7a,#d0306a,#e0301e)
+  background:linear-gradient(135deg,#e0301e 0%,#f6d409 22%,#4f7d2a 48%,#0e5a9c 72%,#d0306a 100%)
 }
 .swatch.custom input,#wheel-toggle input{
   opacity:0;position:absolute;inset:0;width:100%;height:100%;

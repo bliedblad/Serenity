@@ -100,10 +100,25 @@ export function renderHistory() {
   list.appendChild(base);
 }
 
+function closeHistoryIfEmpty() {
+  var pop = document.getElementById('history-pop');
+  var btn = document.getElementById('history-btn');
+  if (pop && !pop.hidden) {
+    pop.hidden = true;
+    if (btn) {
+      btn.classList.remove('on');
+      btn.setAttribute('aria-expanded', 'false');
+    }
+  }
+}
+
 export function updUndoUI() {
+  var hasHistory = undo.length + redo.length > 0;
   setActionEnabled('undo-btn', undo.length > 0);
   setActionEnabled('redo-btn', redo.length > 0);
   setActionEnabled('clear-btn', hasCanvasChanges());
+  setActionEnabled('history-btn', hasHistory);
+  if (!hasHistory) closeHistoryIfEmpty();
   renderHistory();
 }
 

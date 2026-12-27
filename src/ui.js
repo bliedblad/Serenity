@@ -486,6 +486,7 @@ function toggleHeaderPop(popId, btnId) {
   var pop = document.getElementById(popId);
   var btn = document.getElementById(btnId);
   if (!pop) return;
+  if (btn && btn.disabled) return;
   var open = pop.hidden;
   closeToolFlyout();
   closeZoomFlyout();

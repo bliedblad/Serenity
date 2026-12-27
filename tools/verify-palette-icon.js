@@ -80,7 +80,7 @@ WATERCOLOR.forEach(([name, hex], i) => {
 if (ui.selectedName !== 'Hansa Yellow') throw new Error('Selected name: ' + ui.selectedName);
 if (!ui.themesBesideWheel) throw new Error('Themes button is not beside the color wheel');
 if (ui.overflow) throw new Error('Desktop color bar overflowed');
-if (!/conic-gradient/.test(ui.customBg)) throw new Error('Custom wheel button missing rainbow: ' + ui.customBg);
+if (!/linear-gradient/.test(ui.customBg)) throw new Error('Custom wheel button missing diagonal spectrum: ' + ui.customBg);
 if (ui.tools.join() !== 'fill,sketch,crayon,pencil,watercolor,brush,eraser,eyedropper') throw new Error('Tools changed: ' + ui.tools);
 if (ui.fillStyles.join() !== 'solid,sketch,crayon,gradient') throw new Error('Fill styles changed');
 

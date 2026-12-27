@@ -20,7 +20,7 @@
     display:flex;flex-direction:column;align-items:center;justify-content:center;
     gap:18px;padding:32px 24px;box-sizing:border-box;
     background:#efe8dc;color:#2c2a28;
-    font:14px 'Nunito Sans',sans-serif;
+    font:14px "Avenir Next","Helvetica Neue",system-ui,sans-serif;
     transition:opacity 300ms ease;
   }
   #stillness_loading.done{opacity:0;pointer-events:none}
@@ -30,7 +30,7 @@
     box-shadow:0 10px 30px rgba(60,48,32,.08), 0 0 0 1px rgba(44,42,40,.08)
   }
   #stillness_loading h1{
-    margin:0;font-family:Fraunces,Georgia,serif;font-weight:600;
+    margin:0;font-family:"Avenir Next","Helvetica Neue",system-ui,sans-serif;font-weight:600;
     font-size:28px;letter-spacing:.01em
   }
   #stillness_loading p{
@@ -234,7 +234,7 @@
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5.5 20 10.5l-5 5 M20 10.5H10a4.75 4.75 0 0 0 0 9.5h3"/></svg>
         <span>Redo</span>
       </button>
-      <button class="act" id="history-btn" title="History: every step, click one to go back or forward to it" aria-label="History" aria-expanded="false" aria-controls="history-pop">
+      <button class="act" id="history-btn" title="History: every step, click one to go back or forward to it" aria-label="History" aria-expanded="false" aria-controls="history-pop" disabled>
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5a8.5 8.5 0 1 0 8.5 8.5 M3.5 12A8.5 8.5 0 0 1 12 3.5 M12 7.5V12l3 2 M3.5 7.5V12H8"/></svg>
         <span>History</span>
       </button>
@@ -354,13 +354,11 @@
       </label>
     </div>
     <button type="button" id="themes-toggle" title="Color Theme" aria-label="Color Theme" aria-haspopup="true">
-      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-        <path fill="#f3e6c8" stroke="#8a7350" stroke-width="1.1" d="M12.1 3.4c-4.9 0-8.8 3.5-8.8 8.1 0 4.5 3.6 8.1 8.3 8.1 1.3 0 2.1-.7 2.1-1.7 0-.5-.2-.9-.5-1.3-.3-.3-.5-.7-.5-1.2 0-.9.7-1.6 1.7-1.6h1.9c2.6 0 4.6-1.9 4.6-4.4 0-3.4-3.8-6-8.8-6Z"/>
-        <circle cx="8.1" cy="9.1" r="1.45" fill="#e0301e"/>
-        <circle cx="11.6" cy="7.3" r="1.45" fill="#f6d409"/>
-        <circle cx="15.2" cy="8.8" r="1.45" fill="#0e5a9c"/>
-        <circle cx="8.6" cy="13.1" r="1.45" fill="#4f7d2a"/>
-        <circle cx="12.4" cy="12.2" r="1.45" fill="#4b2c7a"/>
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="4" y="5" width="7" height="14" rx="2"/>
+        <path d="M11 7.2 15.6 5.6a2 2 0 0 1 2.5 1.2l2.1 5.9a2 2 0 0 1-1.2 2.5L11 18.2"/>
+        <path d="M11 12.2l6.2 1.8a2 2 0 0 1 1.3 2.5l-.8 2.6a2 2 0 0 1-2.5 1.3L11 19"/>
+        <circle cx="7.5" cy="15.8" r="0.9" fill="currentColor" stroke="none"/>
       </svg>
     </button>
   </div>
