@@ -194,10 +194,7 @@ export function setupColorPicker(changeHandler) {
       themesToggle.classList.toggle('on', open);
       if (open) {
         document.dispatchEvent(new Event('stillness-close-zoom'));
-        var dock = document.getElementById('color-dock');
-        var br = themesToggle.getBoundingClientRect();
-        var dr = dock.getBoundingClientRect();
-        themesPop.style.right = Math.max(8, dr.right - br.right) + 'px';
+        themesPop.style.right = '';
         themesPop.style.left = 'auto';
       }
     });
