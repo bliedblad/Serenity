@@ -82,7 +82,7 @@
   white-space:nowrap;line-height:1
 }
 .themes-pop{
-  position:absolute;bottom:calc(100% + 10px);
+  position:absolute;bottom:calc(100% + 23px);
   background:#f6f3ec;
   opacity:1;
   isolation:isolate;
@@ -147,5 +147,8 @@
   #color-dock #tool-btn.tool-btn,
   #themes-toggle{
     height:38px;min-height:38px;width:38px;padding:0
+  }
+  .themes-pop{
+    bottom:calc(100% + 19px)
   }
 }

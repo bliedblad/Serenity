@@ -82,7 +82,7 @@ function inspectBuild() {
   assert(!index.includes('fonts.googleapis.com'), 'built index still loads Google Fonts');
   assert(manifest.name === 'Serenity' && manifest.short_name === 'Serenity', 'manifest name');
   assert(manifest.display === 'standalone', 'manifest display');
-  assert(manifest.start_url === './' && manifest.scope === './', 'manifest start_url/scope');
+  assert(manifest.id === '/Serenity/' && manifest.start_url === '/Serenity/' && manifest.scope === '/Serenity/', 'manifest id/start_url/scope');
   assert(manifest.background_color === '#efe8dc' && manifest.theme_color === '#efe8dc', 'manifest colors');
   assert(offline.includes('Please connect to the internet'), 'offline page missing message');
   assert(offline.includes('Try Again'), 'offline page missing Try Again');
