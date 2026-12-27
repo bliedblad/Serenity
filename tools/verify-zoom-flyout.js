@@ -69,7 +69,7 @@ async function runViewport(browser, name, viewport, shots) {
   assert(Math.abs(layout.toolMid - layout.dockMid) < 6, name + ' tool button not vertically centered');
   assert(Math.abs(layout.themeMid - layout.dockMid) < 6, name + ' theme button not vertically centered');
   assert(layout.headerLabels, name + ' header labels missing');
-  assert(layout.headerOrder === 'patterns-btn,export-btn,save-btn,undo-btn,redo-btn,history-btn,clear-btn,settings-btn', name + ' header order: ' + layout.headerOrder);
+  assert(layout.headerOrder === 'file-btn,undo-btn,redo-btn,history-btn,clear-btn,patterns-btn,settings-btn', name + ' header order: ' + layout.headerOrder);
   assert(layout.swatchCount === 15, name + ' expected 15 swatches');
 
   if (shots && shots.bar) await page.screenshot({ path: ART + '/' + shots.bar });

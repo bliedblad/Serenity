@@ -374,9 +374,8 @@ export function toggleZoomFlyout() {
 }
 
 var HEADER_POPS = [
+  { pop: 'file-pop', btn: 'file-btn' },
   { pop: 'patterns-pop', btn: 'patterns-btn' },
-  { pop: 'export-pop', btn: 'export-btn' },
-  { pop: 'save-pop', btn: 'save-btn' },
   { pop: 'history-pop', btn: 'history-btn' },
   { pop: 'settings-pop', btn: 'settings-btn' }
 ];
@@ -459,10 +458,26 @@ export function openConfirm(opts) {
 
 function placeHeaderPop(pop, btn) {
   if (!pop || !btn) return;
+  var vis = visualViewportBox();
+  var header = document.getElementById('toolbar');
+  var dock = document.getElementById('color-dock');
   var br = btn.getBoundingClientRect();
   var width = pop.offsetWidth || 260;
-  var left = br.left + br.width / 2 - width / 2;
-  left = Math.max(12, Math.min(left, window.innerWidth - width - 12));
+  var top = (header ? header.getBoundingClientRect().bottom : 68) + 8;
+  var dockTop = dock ? dock.getBoundingClientRect().top : vis.bottom;
+  var maxBottom = Math.min(vis.bottom, dockTop) - 12;
+  var maxHeight = Math.max(160, maxBottom - top);
+  pop.style.top = top + 'px';
+  pop.style.maxHeight = maxHeight + 'px';
+  var align = pop.getAttribute('data-align') || 'center';
+  var left;
+  if (align === 'left') left = br.left;
+  else if (align === 'right') {
+    var settingsBtn = document.getElementById('settings-btn');
+    var rightEdge = settingsBtn ? settingsBtn.getBoundingClientRect().right : br.right;
+    left = Math.max(br.right, rightEdge) - width;
+  } else left = br.left + br.width / 2 - width / 2;
+  left = Math.max(vis.left + 12, Math.min(left, vis.right - width - 12));
   pop.style.left = left + 'px';
   pop.style.right = 'auto';
 }
@@ -481,13 +496,13 @@ function toggleHeaderPop(popId, btnId) {
   setExpanded(btnId, open);
   if (open) placeHeaderPop(pop, btn);
   if (open && popId === 'history-pop') updUndoUI();
-  if (open && popId === 'save-pop') renderGallery();
+  if (open && popId === 'file-pop') renderGallery();
 }
 
 export function openGallery() {
-  var pop = document.getElementById('save-pop');
+  var pop = document.getElementById('file-pop');
   if (!pop) return;
-  if (pop.hidden) toggleHeaderPop('save-pop', 'save-btn');
+  if (pop.hidden) toggleHeaderPop('file-pop', 'file-btn');
   else renderGallery();
   var grid = document.getElementById('gallery-grid');
   if (grid) grid.scrollIntoView({ block: 'nearest' });
@@ -610,17 +625,13 @@ export function setupUI() {
     b.onclick = function () { setTool(b.dataset.tool); };
   });
 
+  document.getElementById('file-btn').onclick = function (ev) {
+    ev.stopPropagation();
+    toggleHeaderPop('file-pop', 'file-btn');
+  };
   document.getElementById('patterns-btn').onclick = function (ev) {
     ev.stopPropagation();
     toggleHeaderPop('patterns-pop', 'patterns-btn');
-  };
-  document.getElementById('export-btn').onclick = function (ev) {
-    ev.stopPropagation();
-    toggleHeaderPop('export-pop', 'export-btn');
-  };
-  document.getElementById('save-btn').onclick = function (ev) {
-    ev.stopPropagation();
-    toggleHeaderPop('save-pop', 'save-btn');
   };
   document.getElementById('history-btn').onclick = function (ev) {
     ev.stopPropagation();

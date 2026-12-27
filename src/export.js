@@ -97,6 +97,19 @@ export function savePng(cvs) {
 }
 
 export function setupExport(cvs) {
+  var exportFormat = 'png';
+  function setExportFormat(next) {
+    exportFormat = next === 'svg' ? 'svg' : 'png';
+    document.querySelectorAll('#file-pop .seg [data-format]').forEach(function (btn) {
+      var on = btn.getAttribute('data-format') === exportFormat;
+      btn.classList.toggle('on', on);
+      btn.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
+  }
+  document.querySelectorAll('#file-pop .seg [data-format]').forEach(function (btn) {
+    btn.onclick = function () { setExportFormat(btn.getAttribute('data-format')); };
+  });
+
   document.getElementById('x-png').onclick = function () { savePng(cvs); };
 
   document.getElementById('x-svg').onclick = function () {
@@ -108,6 +121,14 @@ export function setupExport(cvs) {
     a.click();
     toast('SVG saved!');
   };
+
+  var downloadBtn = document.getElementById('x-download');
+  if (downloadBtn) {
+    downloadBtn.onclick = function () {
+      var target = document.getElementById(exportFormat === 'svg' ? 'x-svg' : 'x-png');
+      if (target) target.click();
+    };
+  }
 
   document.getElementById('x-save').onclick = function () {
     try {
